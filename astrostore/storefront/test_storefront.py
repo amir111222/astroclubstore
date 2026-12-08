@@ -5,7 +5,7 @@ from django.urls import reverse
 from account.models import User
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
-from storefront.models import LEGAL_PAGES, ContentPage, HomeSection
+from storefront.models import SETTINGS_CONTENT_PAGES, ContentPage, HomeSection
 
 
 class ManagerPermissionTests(TestCase):
@@ -56,10 +56,11 @@ class LegalPageSettingsTests(TestCase):
     def test_settings_lists_legal_page_editors(self):
         response = self.client.get(reverse("storefront:manager_settings"))
         self.assertEqual(response.status_code, 200)
-        for slug, title in LEGAL_PAGES:
+        for slug, title in SETTINGS_CONTENT_PAGES:
             self.assertContains(response, title)
             self.assertContains(response, reverse("storefront:manager_legal_page", args=(slug,)))
             self.assertTrue(ContentPage.objects.filter(slug=slug).exists())
+        self.assertContains(response, reverse("storefront:about"))
 
     def test_legal_page_save_appears_on_public_page(self):
         url = reverse("storefront:manager_legal_page", args=("shipping",))
@@ -73,8 +74,20 @@ class LegalPageSettingsTests(TestCase):
         public = self.client.get(reverse("storefront:content_page", args=("shipping",)))
         self.assertContains(public, "ظرف سه روز کاری")
 
+    def test_about_page_save_appears_on_public_about(self):
+        url = reverse("storefront:manager_legal_page", args=("about",))
+        response = self.client.post(url, {
+            "title": "دربارهٔ فروشگاه",
+            "body": "این فروشگاه ابزار رصد آسمان می‌فروشد.",
+            "meta_description": "درباره ما",
+            "is_published": "on",
+        })
+        self.assertRedirects(response, reverse("storefront:manager_settings"))
+        public = self.client.get(reverse("storefront:about"))
+        self.assertContains(public, "ابزار رصد آسمان")
+
     def test_unknown_legal_slug_is_not_found(self):
-        self.assertEqual(self.client.get(reverse("storefront:manager_legal_page", args=("about",))).status_code, 404)
+        self.assertEqual(self.client.get(reverse("storefront:manager_legal_page", args=("not-a-page",))).status_code, 404)
 
 
 class ManagerRefundWorkflowTests(TestCase):

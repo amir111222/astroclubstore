@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
@@ -29,8 +30,8 @@ from .forms import (
     RefundReconcileForm, RefundRequestForm, ShippingRateForm, StoreSettingsForm,
 )
 from .models import (
-    LEGAL_PAGES, AuditLog, ContentPage, FAQ, HeroBanner, HomeSection, ShippingRate,
-    StoreSettings, ensure_legal_pages,
+    SETTINGS_CONTENT_PAGES, AuditLog, ContentPage, FAQ, HeroBanner, HomeSection, ShippingRate,
+    StoreSettings, content_page_public_path, ensure_legal_pages,
 )
 
 
@@ -480,7 +481,7 @@ def store_settings(request):
 
 @manager_required("storefront.manage_store_settings")
 def legal_page_edit(request, slug):
-    titles = dict(LEGAL_PAGES)
+    titles = dict(SETTINGS_CONTENT_PAGES)
     if slug not in titles:
         raise Http404
     page, _ = ContentPage.objects.get_or_create(
@@ -495,11 +496,17 @@ def legal_page_edit(request, slug):
         _audit(request, "content.legal_page_saved", "ContentPage", saved.pk, {"slug": saved.slug, "published": saved.is_published})
         messages.success(request, f"صفحهٔ «{saved.title}» ذخیره شد.")
         return redirect("storefront:manager_settings")
+    if slug == "about":
+        public_url = reverse("storefront:about")
+    else:
+        public_url = reverse("storefront:content_page", args=(slug,))
     return render(request, "management/legal_page_form.html", {
         "form": form,
         "title": titles[slug],
         "slug": slug,
         "page": page,
+        "public_path": content_page_public_path(slug),
+        "public_url": public_url,
         "back_url": "storefront:manager_settings",
     })
 

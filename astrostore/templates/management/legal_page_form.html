@@ -4,7 +4,7 @@
   <div>
     <span class="eyebrow">تنظیمات فروشگاه</span>
     <h1 class="page-title">ویرایش {{ title }}</h1>
-    <p class="muted">این متن در <bdi dir="ltr">/pages/{{ slug }}/</bdi> و پیوند پاورقی فروشگاه نمایش داده می‌شود. HTML وارد نکنید؛ متن ساده با خط جدید کافی است.</p>
+    <p class="muted">این متن در <bdi dir="ltr">{{ public_path }}</bdi> نمایش داده می‌شود. HTML وارد نکنید؛ متن ساده با خط جدید کافی است.</p>
   </div>
 </div>
 <form method="post" class="form-card form-stack">
@@ -26,7 +26,7 @@
   <div class="form-actions">
     <button class="button button-primary" type="submit">ذخیرهٔ صفحه</button>
     <a class="button button-quiet" href="{% url back_url %}">بازگشت به تنظیمات</a>
-    <a class="button button-quiet" href="{% url 'storefront:content_page' slug=slug %}" target="_blank" rel="noopener">مشاهده در فروشگاه</a>
+    <a class="button button-quiet" href="{{ public_url }}" target="_blank" rel="noopener">مشاهده در فروشگاه</a>
   </div>
 </form>
 {% endblock %}

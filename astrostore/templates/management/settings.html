@@ -36,7 +36,7 @@
     <div>
       <span class="eyebrow">راهنمای فروشگاه</span>
       <h2 id="legal-pages-heading" class="page-title">صفحه‌های پاورقی</h2>
-      <p class="muted">متن ارسال، بازگشت کالا، حریم خصوصی و شرایط استفاده را اینجا بنویسید. همین متن در پیوندهای پایین فروشگاه نمایش داده می‌شود.</p>
+      <p class="muted">متن دربارهٔ فروشگاه، ارسال، بازگشت کالا، حریم خصوصی و شرایط استفاده را اینجا بنویسید.</p>
     </div>
   </div>
   <div class="settings-legal-grid">
@@ -44,10 +44,14 @@
       <article class="surface manager-panel legal-page-card">
         <h3>{{ page.title }}</h3>
         <p class="muted">{% if page.body %}{{ page.body|truncatewords:28 }}{% else %}هنوز متنی ثبت نشده است.{% endif %}</p>
-        <p class="small">{% if page.is_published %}منتشرشده{% else %}پیش‌نویس{% endif %} · <bdi dir="ltr">/pages/{{ page.slug }}/</bdi></p>
+        <p class="small">{% if page.is_published %}منتشرشده{% else %}پیش‌نویس{% endif %} · <bdi dir="ltr">{{ page.public_path }}</bdi></p>
         <div class="form-actions">
           <a class="button button-primary button-sm" href="{% url 'storefront:manager_legal_page' slug=page.slug %}">ویرایش این صفحه</a>
-          <a class="button button-quiet button-sm" href="{% url 'storefront:content_page' slug=page.slug %}" target="_blank" rel="noopener">مشاهده</a>
+          {% if page.slug == "about" %}
+            <a class="button button-quiet button-sm" href="{% url 'storefront:about' %}" target="_blank" rel="noopener">مشاهده</a>
+          {% else %}
+            <a class="button button-quiet button-sm" href="{% url 'storefront:content_page' slug=page.slug %}" target="_blank" rel="noopener">مشاهده</a>
+          {% endif %}
         </div>
       </article>
     {% endfor %}

@@ -134,6 +134,7 @@ LEGAL_PAGES = (
     ("privacy", "حریم خصوصی"),
     ("terms", "شرایط استفاده"),
 )
+SETTINGS_CONTENT_PAGES = (("about", "دربارهٔ فروشگاه"),) + LEGAL_PAGES
 
 
 class ContentPage(models.Model):
@@ -148,13 +149,20 @@ class ContentPage(models.Model):
         ordering = ("title",)
 
 
+def content_page_public_path(slug):
+    if slug == "about":
+        return "/about/"
+    return f"/pages/{slug}/"
+
+
 def ensure_legal_pages():
     pages = []
-    for slug, title in LEGAL_PAGES:
+    for slug, title in SETTINGS_CONTENT_PAGES:
         page, _ = ContentPage.objects.get_or_create(
             slug=slug,
             defaults={"title": title, "is_published": True},
         )
+        page.public_path = content_page_public_path(slug)
         pages.append(page)
     return pages
 

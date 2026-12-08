@@ -13,7 +13,7 @@ Environment=PYTHONUNBUFFERED=1
 ExecStart=/srv/astrostore/venv/bin/python -m gunicorn astrostore.wsgi:application --bind 127.0.0.1:8000 --workers 2 --threads 2 --timeout 120 --access-logfile - --error-logfile - --capture-output
 Restart=always
 RestartSec=3
-UMask=0007
+UMask=0022
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full

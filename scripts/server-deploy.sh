@@ -19,6 +19,9 @@ fi
 chown -R astrostore:astrostore "$APP_ROOT"
 # Keep writable media/private media owned by the app user.
 chown -R astrostore:astrostore /srv/astrostore/shared/media /srv/astrostore/shared/private_media
+# Nginx runs as www-data and must be able to read public uploads.
+chmod -R u+rwX,g+rX,o+rX /srv/astrostore/shared/media
+chmod -R u+rwX,g+rwX,o-rwx /srv/astrostore/shared/private_media
 
 if [[ -f "$APP_ROOT/requirements.txt" ]]; then
   if timeout 45 "$VENV/bin/pip" install -q -r "$APP_ROOT/requirements.txt"; then

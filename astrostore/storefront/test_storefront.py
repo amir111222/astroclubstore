@@ -1,9 +1,11 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
 from account.models import User
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
+from storefront.models import LEGAL_PAGES, ContentPage, HomeSection
 
 
 class ManagerPermissionTests(TestCase):
@@ -18,6 +20,61 @@ class ManagerPermissionTests(TestCase):
         self.assertEqual(self.client.get(reverse("storefront:manager_dashboard")).status_code, 200)
         self.assertEqual(self.client.get(reverse("storefront:manager_banners")).status_code, 200)
         self.assertEqual(self.client.get(reverse("storefront:manager_product_create")).status_code, 200)
+
+
+class HomeSectionImageTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_superuser(phone_number="09120000000", password="safe-test-password")
+        self.client.force_login(self.owner)
+
+    def test_section_form_accepts_image_instead_of_letter_mark(self):
+        response = self.client.get(reverse("storefront:manager_section_create"))
+        self.assertContains(response, "تصویر بخش")
+        self.assertNotContains(response, "category-symbol")
+        png = SimpleUploadedFile(
+            "section.png",
+            b"\x89PNG\r\n\x1a\n" + bytes(range(16)),
+            content_type="image/png",
+        )
+        response = self.client.post(reverse("storefront:manager_section_create"), {
+            "title": "ویژه هفته",
+            "kind": HomeSection.Kind.FEATURED,
+            "position": 1,
+            "is_visible": "on",
+            "image": png,
+        })
+        self.assertEqual(response.status_code, 302)
+        section = HomeSection.objects.get(title="ویژه هفته")
+        self.assertTrue(section.image)
+
+
+class LegalPageSettingsTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_superuser(phone_number="09121234567", password="safe-test-password")
+        self.client.force_login(self.owner)
+
+    def test_settings_lists_legal_page_editors(self):
+        response = self.client.get(reverse("storefront:manager_settings"))
+        self.assertEqual(response.status_code, 200)
+        for slug, title in LEGAL_PAGES:
+            self.assertContains(response, title)
+            self.assertContains(response, reverse("storefront:manager_legal_page", args=(slug,)))
+            self.assertTrue(ContentPage.objects.filter(slug=slug).exists())
+
+    def test_legal_page_save_appears_on_public_page(self):
+        url = reverse("storefront:manager_legal_page", args=("shipping",))
+        response = self.client.post(url, {
+            "title": "ارسال و تحویل",
+            "body": "سفارش‌ها معمولاً ظرف سه روز کاری ارسال می‌شوند.",
+            "meta_description": "شرایط ارسال",
+            "is_published": "on",
+        })
+        self.assertRedirects(response, reverse("storefront:manager_settings"))
+        public = self.client.get(reverse("storefront:content_page", args=("shipping",)))
+        self.assertContains(public, "ظرف سه روز کاری")
+
+    def test_unknown_legal_slug_is_not_found(self):
+        self.assertEqual(self.client.get(reverse("storefront:manager_legal_page", args=("about",))).status_code, 404)
 
 
 class ManagerRefundWorkflowTests(TestCase):

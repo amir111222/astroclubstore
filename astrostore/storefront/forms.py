@@ -43,8 +43,17 @@ class BannerForm(forms.ModelForm):
 class HomeSectionForm(forms.ModelForm):
     class Meta:
         model = HomeSection
-        fields = ("title", "kind", "category", "products", "position", "is_visible")
-        labels = {"title": "عنوان بخش", "kind": "نوع بخش", "category": "دسته", "products": "محصولات انتخابی", "position": "ترتیب", "is_visible": "نمایش"}
+        fields = ("title", "image", "kind", "category", "products", "position", "is_visible")
+        labels = {
+            "title": "عنوان بخش",
+            "image": "تصویر بخش",
+            "kind": "نوع بخش",
+            "category": "دسته",
+            "products": "محصولات انتخابی",
+            "position": "ترتیب",
+            "is_visible": "نمایش",
+        }
+        help_texts = {"image": "این تصویر به‌جای نشان حرف‌اول روی صفحهٔ اصلی نمایش داده می‌شود."}
 
 
 class ContentPageForm(forms.ModelForm):
@@ -53,6 +62,22 @@ class ContentPageForm(forms.ModelForm):
         fields = ("slug", "title", "body", "meta_description", "is_published")
         labels = {"slug": "نشانی", "title": "عنوان صفحه", "body": "متن ساده", "meta_description": "توضیح متا", "is_published": "منتشرشده"}
         widgets = {"body": forms.Textarea(attrs={"rows": 12}), "meta_description": forms.Textarea(attrs={"rows": 2})}
+
+
+class LegalPageForm(forms.ModelForm):
+    class Meta:
+        model = ContentPage
+        fields = ("title", "body", "meta_description", "is_published")
+        labels = {
+            "title": "عنوان صفحه",
+            "body": "متن صفحه",
+            "meta_description": "توضیح کوتاه برای موتور جست‌وجو",
+            "is_published": "در فروشگاه نمایش داده شود",
+        }
+        widgets = {
+            "body": forms.Textarea(attrs={"rows": 16}),
+            "meta_description": forms.Textarea(attrs={"rows": 2}),
+        }
 
 
 class FAQForm(forms.ModelForm):

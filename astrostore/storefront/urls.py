@@ -37,6 +37,7 @@ urlpatterns = [
     path("management/orders/<str:order_number>/refund/", manager_views.refund_request, name="manager_refund_request"),
     path("management/refunds/<int:pk>/reconcile/", manager_views.refund_reconcile, name="manager_refund_reconcile"),
     path("management/settings/", manager_views.store_settings, name="manager_settings"),
+    path("management/settings/pages/<slug:slug>/", manager_views.legal_page_edit, name="manager_legal_page"),
     path("management/shipping/", manager_views.shipping_rates, name="manager_shipping"),
     path("management/shipping/new/", manager_views.shipping_rate_edit, name="manager_shipping_create"),
     path("management/shipping/<int:pk>/edit/", manager_views.shipping_rate_edit, name="manager_shipping_edit"),

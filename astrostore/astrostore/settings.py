@@ -188,8 +188,10 @@ if not DEBUG:
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@example.invalid")
 
-KAVENEGAR_API_KEY = os.environ.get("KAVENEGAR_API_KEY", "")
-KAVENEGAR_OTP_TEMPLATE = os.environ.get("KAVENEGAR_OTP_TEMPLATE", "")
+KAVENEGAR_API_KEY = os.environ.get("KAVENEGAR_API_KEY", "").strip()
+KAVENEGAR_OTP_TEMPLATE = os.environ.get("KAVENEGAR_OTP_TEMPLATE", "").strip()
+KAVENEGAR_API_BASE_URL = os.environ.get("KAVENEGAR_API_BASE_URL", "https://api.kavenegar.com/v1").rstrip("/")
+KAVENEGAR_OTP_TYPE = os.environ.get("KAVENEGAR_OTP_TYPE", "sms").strip() or "sms"
 OTP_CONSOLE_FALLBACK = env_bool("OTP_CONSOLE_FALLBACK", True)
 KAVENEGAR_TIMEOUT = int(os.environ.get("KAVENEGAR_TIMEOUT", "8"))
 OTP_EXPIRY_SECONDS = int(os.environ.get("OTP_EXPIRY_SECONDS", "300"))

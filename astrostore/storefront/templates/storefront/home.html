@@ -45,7 +45,7 @@
   <div class="category-strip">
     {% for category in categories %}
       <a class="category-tile" href="{% url 'catalog:category' category_slug=category.slug %}">
-        <span class="category-symbol" aria-hidden="true">{{ category.name|slice:":1" }}</span>
+        <span class="category-media">{% if category.image %}<img src="{{ category.image.url }}" alt="" loading="lazy">{% endif %}</span>
         <strong>{{ category.name }}</strong>
         {% if category.children.all %}<small>مشاهدهٔ محصولات</small>{% endif %}
       </a>
@@ -56,7 +56,10 @@
 
 {% for section in sections %}
   {% if section.product_list %}
-  <section class="section" aria-labelledby="section-{{ forloop.counter }}">
+  <section class="section home-section" aria-labelledby="section-{{ forloop.counter }}">
+    {% if section.image %}
+      <div class="section-cover"><img src="{{ section.image.url }}" alt="" loading="lazy"></div>
+    {% endif %}
     <div class="section-heading"><div><span class="eyebrow">از فروشگاه</span><h2 id="section-{{ forloop.counter }}">{{ section.title }}</h2></div><a class="text-link" href="{% url 'catalog:products' %}">مشاهدهٔ همه ←</a></div>
     <div class="product-grid">{% for product in section.product_list %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
   </section>

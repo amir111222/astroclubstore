@@ -7,7 +7,7 @@ from django.utils import timezone
 from catalog.models import Category, Product
 from commerce.models import Order
 
-from .models import ContentPage, FAQ, HeroBanner, HomeSection, StoreSettings
+from .models import LEGAL_PAGES, ContentPage, FAQ, HeroBanner, HomeSection, StoreSettings
 
 
 def home(request):
@@ -55,12 +55,7 @@ def content_page(request, slug):
     page = ContentPage.objects.filter(slug=slug, is_published=True).first()
     if page:
         return render(request, "storefront/content_page.html", {"page": page, "page_title": page.title, "meta_description": page.meta_description})
-    built_in = {
-        "shipping": "ارسال و تحویل",
-        "returns": "بازگشت کالا",
-        "privacy": "حریم خصوصی",
-        "terms": "شرایط استفاده",
-    }
+    built_in = dict(LEGAL_PAGES)
     if slug in built_in:
         return render(request, "storefront/content_page.html", {
             "page": None,

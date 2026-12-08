@@ -1,0 +1,32 @@
+{% extends "management/base.html" %}
+{% block manager_content %}
+<div class="manager-toolbar">
+  <div>
+    <span class="eyebrow">تنظیمات فروشگاه</span>
+    <h1 class="page-title">ویرایش {{ title }}</h1>
+    <p class="muted">این متن در <bdi dir="ltr">/pages/{{ slug }}/</bdi> و پیوند پاورقی فروشگاه نمایش داده می‌شود. HTML وارد نکنید؛ متن ساده با خط جدید کافی است.</p>
+  </div>
+</div>
+<form method="post" class="form-card form-stack">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="field {% if field.field.widget.input_type == 'checkbox' %}check-row{% endif %}">
+        {% if field.field.widget.input_type == 'checkbox' %}
+          {{ field }}<span>{{ field.label }}</span>
+        {% else %}
+          {{ field.label_tag }}{{ field }}
+        {% endif %}
+        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">ذخیرهٔ صفحه</button>
+    <a class="button button-quiet" href="{% url back_url %}">بازگشت به تنظیمات</a>
+    <a class="button button-quiet" href="{% url 'storefront:content_page' slug=slug %}" target="_blank" rel="noopener">مشاهده در فروشگاه</a>
+  </div>
+</form>
+{% endblock %}

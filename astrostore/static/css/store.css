@@ -116,10 +116,13 @@ main { padding-block: var(--space-8) var(--space-18); }
 @keyframes slow-turn { to { transform: rotate(338deg); } }
 
 .category-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; }
-.category-tile { min-height: 7rem; display: flex; flex-direction: column; justify-content: center; gap: .35rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast); }
+.category-tile { min-height: 7rem; display: flex; flex-direction: column; justify-content: flex-start; gap: .45rem; padding: .75rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast); }
 .category-tile:hover { transform: translateY(-3px); border-color: var(--color-primary); box-shadow: var(--shadow-soft); }
-.category-symbol { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); font-weight: 800; }
+.category-media { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--color-subtle); overflow: hidden; }
+.category-media img { width: 100%; height: 100%; object-fit: cover; }
 .category-tile small { color: var(--color-text-muted); }
+.section-cover { margin-bottom: 1rem; overflow: hidden; border-radius: var(--radius-lg); background: var(--color-subtle); aspect-ratio: 16 / 5; }
+.section-cover img { width: 100%; height: 100%; object-fit: cover; }
 
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .product-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--card-border); border-radius: var(--radius-lg); background: var(--card-bg); overflow: hidden; transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast); }
@@ -270,7 +273,15 @@ main { padding-block: var(--space-8) var(--space-18); }
 .fieldset legend { padding-inline: .4rem; font-weight: 700; }
 .inline-formset { display: grid; gap: .75rem; }
 .inline-form-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem; padding: .8rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
-.manager-status { display: flex; flex-wrap: wrap; gap: .5rem; }
+.manager-status { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.status-chip { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .75rem; border-radius: var(--radius-pill); background: var(--color-subtle); color: var(--color-text-secondary); font-size: var(--text-sm); }
+.status-chip.is-ok { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 700; }
+.settings-legal { margin-top: 2rem; }
+.settings-legal .page-title { font-size: 1.35rem; margin-bottom: .4rem; }
+.settings-legal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.legal-page-card h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.legal-page-card p { margin: 0 0 .75rem; }
+.legal-page-card .form-actions { margin-top: .25rem; gap: .5rem; }
 .pre-wrap { white-space: pre-wrap; }
 .code { font-family: Consolas, "Courier New", monospace; direction: ltr; unicode-bidi: isolate; }
 .narrow { width: min(100%, var(--container-max)); margin-inline: auto; }
@@ -380,6 +391,7 @@ main { padding-block: var(--space-8) var(--space-18); }
   .metric-card { padding: .75rem; }
   .metric-card strong { font-size: 1.2rem; }
   .manager-two-col { grid-template-columns: 1fr; }
+  .settings-legal-grid { grid-template-columns: 1fr; }
   .inline-form-row { grid-template-columns: 1fr 1fr; }
   .product-thumbnails { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .banner-controls { inset-inline-start: 1.4rem; inset-block-end: 1rem; }

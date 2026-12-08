@@ -8,7 +8,7 @@
 - DATABASE_URL برای PostgreSQL. در تولید SQLite پذیرفته نیست.
 - HTTPS پشت reverse proxy، DJANGO_SECURE_SSL_REDIRECT=True، HSTS پس از تأیید دامنه، و cookie امن.
 - مسیر پایدار و پشتیبان‌گیری‌شده برای MEDIA_ROOT. فایل‌های رسانه‌ای را داخل انتشار transient نگه ندارید.
-- KAVENEGAR_API_KEY و KAVENEGAR_OTP_TEMPLATE واقعی.
+- KAVENEGAR_API_KEY و KAVENEGAR_OTP_TEMPLATE واقعی. الگو باید از نوع اعتبارسنجی lookup باشد و `%token` داشته باشد.
 - ZARINPAL_MERCHANT_ID، endpointهای درست sandbox یا production و ضریب واحد معتبر.
 
 ## انتشار

@@ -41,7 +41,7 @@ def login_view(request):
             request.session["otp_pending_phone"] = form.cleaned_data["phone_number"]
             request.session["otp_pending_remember"] = form.cleaned_data["remember_me"]
             request.session["otp_pending_next"] = _safe_next(request)
-            messages.info(request, "اگر سرویس پیامک در دسترس باشد، کد ورود ارسال می‌شود.")
+            messages.info(request, "کد ورود با پیامک ارسال شد.")
             return redirect("account:verify")
     return render(request, "account/login.html", {"form": form, "next": _safe_next(request)})
 
@@ -102,7 +102,7 @@ def resend_otp(request):
     except (OTPRateLimited, SMSProviderError):
         messages.error(request, "فعلاً امکان ارسال دوبارهٔ کد نیست. کمی بعد تلاش کنید.")
     else:
-        messages.info(request, "اگر سرویس پیامک در دسترس باشد، کد تازه ارسال می‌شود.")
+        messages.info(request, "کد تازه با پیامک ارسال شد.")
     return redirect("account:verify")
 
 

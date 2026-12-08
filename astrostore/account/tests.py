@@ -1,5 +1,6 @@
 from datetime import timedelta
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -65,10 +66,52 @@ class OTPServiceTests(TestCase):
             request_otp("09121234567")
         self.assertEqual(send_code.call_count, 1)
 
-    @override_settings(KAVENEGAR_API_KEY="", KAVENEGAR_OTP_TEMPLATE="")
+    @override_settings(KAVENEGAR_API_KEY="", KAVENEGAR_OTP_TEMPLATE="", DEBUG=False)
     def test_sms_provider_never_simulates_delivery_without_credentials(self):
         with self.assertRaises(SMSProviderError):
             send_verification_code("+989121234567", "123456")
+
+    @override_settings(
+        KAVENEGAR_API_KEY="test-key",
+        KAVENEGAR_OTP_TEMPLATE="verify",
+        KAVENEGAR_API_BASE_URL="https://api.kavenegar.com/v1",
+        KAVENEGAR_OTP_TYPE="sms",
+        DEBUG=False,
+        OTP_CONSOLE_FALLBACK=False,
+    )
+    @patch("account.providers.urlopen")
+    def test_kavenegar_lookup_sends_local_phone_and_template(self, urlopen):
+        response = urlopen.return_value.__enter__.return_value
+        response.read.return_value = b'{"return":{"status":200,"message":"OK"},"entries":[{}]}'
+        self.assertTrue(send_verification_code("+989121234567", "123456"))
+        request = urlopen.call_args.args[0]
+        self.assertIn("/v1/test-key/verify/lookup.json?", request.full_url)
+        self.assertIn("receptor=09121234567", request.full_url)
+        self.assertIn("token=123456", request.full_url)
+        self.assertIn("template=verify", request.full_url)
+        self.assertIn("type=sms", request.full_url)
+
+    @override_settings(
+        KAVENEGAR_API_KEY="test-key",
+        KAVENEGAR_OTP_TEMPLATE="welcome",
+        DEBUG=False,
+        OTP_CONSOLE_FALLBACK=False,
+    )
+    @patch("account.providers.urlopen")
+    def test_kavenegar_maps_lookup_status_to_safe_error(self, urlopen):
+        error = HTTPError(
+            "https://api.kavenegar.com/v1/test-key/verify/lookup.json",
+            424,
+            "template",
+            hdrs={},
+            fp=None,
+        )
+        error.read = lambda: b'{"return":{"status":424,"message":"template"}}'
+        urlopen.side_effect = error
+        with self.assertRaises(SMSProviderError) as ctx:
+            send_verification_code("09121234567", "654321")
+        self.assertNotIn("welcome", str(ctx.exception))
+        self.assertIn("کاوه‌نگار", str(ctx.exception))
 
 
 class AccountViewTests(TestCase):

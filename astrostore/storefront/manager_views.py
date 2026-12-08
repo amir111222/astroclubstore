@@ -11,7 +11,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -25,10 +25,13 @@ from commerce.pricing import PricingError
 from commerce.services import adjust_inventory, cancel_unpaid_order, change_order_status
 from payments.models import PaymentTransaction, RefundRecord
 from .forms import (
-    BannerForm, ContentPageForm, CouponForm, FAQForm, HomeSectionForm, RefundReconcileForm,
-    RefundRequestForm, ShippingRateForm, StoreSettingsForm,
+    BannerForm, ContentPageForm, CouponForm, FAQForm, HomeSectionForm, LegalPageForm,
+    RefundReconcileForm, RefundRequestForm, ShippingRateForm, StoreSettingsForm,
 )
-from .models import AuditLog, ContentPage, FAQ, HeroBanner, HomeSection, ShippingRate, StoreSettings
+from .models import (
+    LEGAL_PAGES, AuditLog, ContentPage, FAQ, HeroBanner, HomeSection, ShippingRate,
+    StoreSettings, ensure_legal_pages,
+)
 
 
 def manager_required(permission):
@@ -468,9 +471,36 @@ def store_settings(request):
         return redirect("storefront:manager_settings")
     return render(request, "management/settings.html", {
         "form": form,
+        "legal_pages": ensure_legal_pages(),
         "sms_configured": bool(settings.KAVENEGAR_API_KEY and settings.KAVENEGAR_OTP_TEMPLATE),
         "payment_configured": bool(settings.ZARINPAL_MERCHANT_ID),
         "sandbox": settings.ZARINPAL_SANDBOX,
+    })
+
+
+@manager_required("storefront.manage_store_settings")
+def legal_page_edit(request, slug):
+    titles = dict(LEGAL_PAGES)
+    if slug not in titles:
+        raise Http404
+    page, _ = ContentPage.objects.get_or_create(
+        slug=slug,
+        defaults={"title": titles[slug], "is_published": True},
+    )
+    form = LegalPageForm(request.POST or None, instance=page)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save(commit=False)
+        saved.slug = slug
+        saved.save()
+        _audit(request, "content.legal_page_saved", "ContentPage", saved.pk, {"slug": saved.slug, "published": saved.is_published})
+        messages.success(request, f"صفحهٔ «{saved.title}» ذخیره شد.")
+        return redirect("storefront:manager_settings")
+    return render(request, "management/legal_page_form.html", {
+        "form": form,
+        "title": titles[slug],
+        "slug": slug,
+        "page": page,
+        "back_url": "storefront:manager_settings",
     })
 
 
@@ -524,7 +554,7 @@ def home_sections(request):
 @manager_required("storefront.manage_store_content")
 def home_section_edit(request, pk=None):
     obj = get_object_or_404(HomeSection, pk=pk) if pk else None
-    form = HomeSectionForm(request.POST or None, instance=obj)
+    form = HomeSectionForm(request.POST or None, request.FILES or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         _audit(request, "content.section_saved", "HomeSection", saved.pk, {"title": saved.title, "visible": saved.is_visible})

@@ -118,6 +118,7 @@ class HomeSection(models.Model):
 
     title = models.CharField(max_length=120)
     kind = models.CharField(max_length=16, choices=Kind.choices)
+    image = models.FileField(upload_to="sections/%Y/%m/", blank=True, validators=[validate_image_upload])
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name="homepage_sections")
     products = models.ManyToManyField(Product, blank=True, related_name="homepage_sections")
     position = models.PositiveSmallIntegerField(default=0)
@@ -125,6 +126,14 @@ class HomeSection(models.Model):
 
     class Meta:
         ordering = ("position", "id")
+
+
+LEGAL_PAGES = (
+    ("shipping", "ارسال و تحویل"),
+    ("returns", "بازگشت کالا"),
+    ("privacy", "حریم خصوصی"),
+    ("terms", "شرایط استفاده"),
+)
 
 
 class ContentPage(models.Model):
@@ -137,6 +146,17 @@ class ContentPage(models.Model):
 
     class Meta:
         ordering = ("title",)
+
+
+def ensure_legal_pages():
+    pages = []
+    for slug, title in LEGAL_PAGES:
+        page, _ = ContentPage.objects.get_or_create(
+            slug=slug,
+            defaults={"title": title, "is_published": True},
+        )
+        pages.append(page)
+    return pages
 
 
 class FAQ(models.Model):

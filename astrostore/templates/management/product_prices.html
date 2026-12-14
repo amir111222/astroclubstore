@@ -1,0 +1,36 @@
+{% extends "management/base.html" %}{% load catalog_tags %}
+{% block manager_content %}
+<div class="manager-toolbar">
+  <div>
+    <span class="eyebrow">کاتالوگ</span>
+    <h1 class="page-title">قیمت محصولات</h1>
+    <p class="muted">قیمت اصلی و ویژه را همین‌جا عوض کنید. جست‌وجو با نام یا کد کالا است.</p>
+  </div>
+  <a class="button button-quiet" href="{% url 'storefront:manager_products' %}">فهرست کامل محصولات</a>
+</div>
+<div class="price-board" data-price-board data-list-url="{% url 'storefront:manager_product_prices' %}" data-page-size="{{ page_size }}">
+  <form method="get" class="filter-bar" data-price-filters>
+    <label class="field field-grow"><span>جست‌وجوی نام یا کد</span><input class="form-control" type="search" name="q" value="{{ query }}" placeholder="نام را تایپ کنید؛ پس از هر کلمه فهرست به‌روز می‌شود" autocomplete="off" data-price-search></label>
+    <label class="field"><span>دسته</span>
+      <select class="form-control" name="category" data-price-category>
+        <option value="">همهٔ دسته‌ها</option>
+        {% for category in categories %}<option value="{{ category.pk }}" {% if category_id == category.pk|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button class="button button-secondary" type="submit">اعمال</button></noscript>
+  </form>
+  <p class="muted small" data-price-count>{% if total %}{{ total|fa_num }} محصول{% else %}محصولی پیدا نشد.{% endif %}</p>
+  <div class="table-wrap">
+    <table class="data-table price-table">
+      <thead><tr><th>محصول</th><th>کد</th><th>دسته</th><th>وضعیت</th><th>قیمت</th><th>ویژه</th><th>فروش</th><th></th><th></th></tr></thead>
+      <tbody data-price-body>
+        {% include "management/_product_price_rows.html" %}
+        {% if not products %}<tr data-empty-row><td colspan="9">محصولی با این فیلتر پیدا نشد.</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+  <div class="load-more-wrap">
+    <button class="button button-secondary" type="button" data-load-more {% if not has_more %}hidden{% endif %} data-next-offset="{{ next_offset }}">نمایش محصولات بیشتر</button>
+  </div>
+</div>
+{% endblock %}

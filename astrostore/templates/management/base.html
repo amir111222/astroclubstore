@@ -4,7 +4,7 @@
   <nav class="manager-sidebar" aria-label="راهبری مدیریت">
     <p class="eyebrow">مدیریت فروشگاه</p>
     {% if perms.storefront.view_store_dashboard %}<a href="{% url 'storefront:manager_dashboard' %}">نمای کلی</a>{% endif %}
-    {% if perms.catalog.manage_products %}<a href="{% url 'storefront:manager_products' %}">محصولات</a>{% endif %}
+    {% if perms.catalog.manage_products %}<a href="{% url 'storefront:manager_products' %}">محصولات</a><a href="{% url 'storefront:manager_product_prices' %}">قیمت‌ها</a>{% endif %}
     {% if perms.catalog.manage_products %}<a href="{% url 'storefront:manager_digital' %}">محصولات دیجیتال</a>{% endif %}
     {% if perms.catalog.manage_categories %}<a href="{% url 'storefront:manager_categories' %}">دسته‌بندی‌ها</a>{% endif %}
     {% if perms.catalog.manage_inventory %}<a href="{% url 'storefront:manager_inventory' %}">موجودی</a>{% endif %}

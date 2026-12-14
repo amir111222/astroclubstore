@@ -3,9 +3,11 @@ from django.test import TestCase
 from django.urls import reverse
 
 from account.models import User
+from catalog.models import Category, Product
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
 from storefront.models import SETTINGS_CONTENT_PAGES, ContentPage, HomeSection
+from storefront.manager_views import PRICE_BOARD_PAGE_SIZE
 
 
 class ManagerPermissionTests(TestCase):
@@ -46,6 +48,59 @@ class HomeSectionImageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         section = HomeSection.objects.get(title="ویژه هفته")
         self.assertTrue(section.image)
+
+
+class ProductPriceBoardTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_superuser(phone_number="09120001111", password="safe-test-password")
+        self.client.force_login(self.owner)
+        self.mugs = Category.objects.create(name="ماگ", slug="mug")
+        self.books = Category.objects.create(name="کتاب", slug="book")
+        self.mug = Product.objects.create(
+            name="ماگ رصد", slug="mug-1", sku="MUG-1", category=self.mugs,
+            price_toman=120000, sale_price_toman=90000, status=Product.Status.PUBLISHED,
+        )
+        self.book = Product.objects.create(
+            name="کتاب آسمان", slug="book-1", sku="BOOK-1", category=self.books,
+            price_toman=200000, status=Product.Status.PUBLISHED,
+        )
+
+    def test_price_board_lists_search_and_category_filter(self):
+        response = self.client.get(reverse("storefront:manager_product_prices"))
+        self.assertContains(response, "ماگ رصد")
+        self.assertContains(response, "کتاب آسمان")
+        self.assertContains(response, 'name="price_toman"')
+        self.assertContains(response, ">ویژه<")
+        response = self.client.get(reverse("storefront:manager_product_prices"), {"q": "ماگ"})
+        self.assertContains(response, "ماگ رصد")
+        self.assertNotContains(response, "کتاب آسمان")
+        response = self.client.get(reverse("storefront:manager_product_prices"), {"category": str(self.books.pk)})
+        self.assertContains(response, "کتاب آسمان")
+        self.assertNotContains(response, "ماگ رصد")
+
+    def test_load_more_appends_next_rows(self):
+        for i in range(PRICE_BOARD_PAGE_SIZE):
+            Product.objects.create(
+                name=f"کالای {i}", slug=f"item-{i}", sku=f"SKU-{i}",
+                price_toman=1000 + i, status=Product.Status.PUBLISHED,
+            )
+        first = self.client.get(reverse("storefront:manager_product_prices"))
+        self.assertEqual(len(first.context["products"]), PRICE_BOARD_PAGE_SIZE)
+        self.assertTrue(first.context["has_more"])
+        more = self.client.get(reverse("storefront:manager_product_prices"), {"partial": "1", "offset": PRICE_BOARD_PAGE_SIZE})
+        self.assertEqual(more.status_code, 200)
+        self.assertContains(more, "ماگ رصد")
+        self.assertNotContains(more, "<html")
+
+    def test_price_update_and_sale_guard(self):
+        url = reverse("storefront:manager_product_price_update", args=(self.mug.pk,))
+        response = self.client.post(url, {"price_toman": "150000", "sale_price_toman": "110000"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(response.json()["ok"], True)
+        self.mug.refresh_from_db()
+        self.assertEqual(self.mug.price_toman, 150000)
+        self.assertEqual(self.mug.sale_price_toman, 110000)
+        bad = self.client.post(url, {"price_toman": "100000", "sale_price_toman": "100000"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(bad.status_code, 400)
 
 
 class LegalPageSettingsTests(TestCase):

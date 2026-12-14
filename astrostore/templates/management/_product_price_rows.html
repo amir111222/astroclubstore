@@ -1,0 +1,26 @@
+{% load catalog_tags %}
+{% for product in products %}
+<tr data-price-row data-product-id="{{ product.pk }}">
+  <td class="price-name" title="{{ product.name }}{% if product.variants.all %} · گونه دارد{% endif %}">{{ product.name }}</td>
+  <td class="code">{{ product.sku }}</td>
+  <td>{{ product.category|default:"—" }}</td>
+  <td>{{ product.get_status_display }}{% if product.is_free %} · رایگان{% endif %}</td>
+  <td>
+    <form method="post" action="{% url 'storefront:manager_product_price_update' pk=product.pk %}" id="price-form-{{ product.pk }}" class="price-row-form" data-price-form>
+      {% csrf_token %}
+      <label class="sr-only" for="price-{{ product.pk }}">قیمت {{ product.name }}</label>
+      <input id="price-{{ product.pk }}" class="form-control price-input" type="number" name="price_toman" min="1" step="1" required value="{{ product.price_toman }}" {% if product.is_free %}disabled{% endif %}>
+    </form>
+  </td>
+  <td>
+    <label class="sr-only" for="sale-{{ product.pk }}">قیمت ویژه {{ product.name }}</label>
+    <input id="sale-{{ product.pk }}" form="price-form-{{ product.pk }}" class="form-control price-input" type="number" name="sale_price_toman" min="1" step="1" value="{{ product.sale_price_toman|default_if_none:'' }}" placeholder="ویژه" {% if product.is_free %}disabled{% endif %}>
+  </td>
+  <td class="price-effective" data-effective>{{ product.available_price_toman|toman }}</td>
+  <td>
+    <button class="button button-primary button-sm" form="price-form-{{ product.pk }}" type="submit" {% if product.is_free %}disabled{% endif %}>به‌روزرسانی</button>
+    <p class="field-error" data-price-error hidden></p>
+  </td>
+  <td><a class="button button-quiet button-sm" href="{% url 'storefront:manager_product_edit' pk=product.pk %}">جزئیات</a></td>
+</tr>
+{% endfor %}

@@ -11,7 +11,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -20,6 +20,7 @@ from django.views.decorators.http import require_POST
 
 from catalog.forms import CategoryForm, DigitalAssetFormSet, DigitalProductForm, ProductForm, ProductImageFormSet, ProductVariantFormSet
 from catalog.models import Category, InventoryMovement, Product, ProductImage, ProductVariant
+from catalog.search import normalize_search
 from commerce.forms import OrderStatusForm
 from commerce.models import CancellationRequest, Coupon, Order, OrderEvent
 from commerce.pricing import PricingError
@@ -111,6 +112,89 @@ def product_list(request):
         "page_obj": page, "products": page.object_list, "query": query, "status": status,
         "product_statuses": Product.Status.choices,
     })
+
+
+PRICE_BOARD_PAGE_SIZE = 25
+
+
+def _price_board_queryset(request):
+    products = Product.objects.select_related("category").prefetch_related("variants").order_by("-created_at", "pk")
+    query = normalize_search(request.GET.get("q", ""))[:100]
+    if query:
+        for term in query.split():
+            products = products.filter(Q(name__icontains=term) | Q(sku__icontains=term))
+    category_id = request.GET.get("category", "").strip()
+    if category_id.isdigit():
+        products = products.filter(category_id=int(category_id))
+    return products, query, category_id
+
+
+@manager_required("catalog.manage_products")
+def product_prices(request):
+    products, query, category_id = _price_board_queryset(request)
+    try:
+        offset = max(0, int(request.GET.get("offset", 0)))
+    except (TypeError, ValueError):
+        offset = 0
+    total = products.count()
+    page_items = list(products[offset:offset + PRICE_BOARD_PAGE_SIZE])
+    next_offset = offset + len(page_items)
+    context = {
+        "products": page_items,
+        "query": query,
+        "category_id": category_id,
+        "categories": Category.objects.order_by("name"),
+        "total": total,
+        "offset": offset,
+        "next_offset": next_offset,
+        "has_more": next_offset < total,
+        "page_size": PRICE_BOARD_PAGE_SIZE,
+    }
+    if request.GET.get("partial") == "1":
+        return render(request, "management/_product_price_rows.html", context)
+    return render(request, "management/product_prices.html", context)
+
+
+@manager_required("catalog.manage_products")
+@require_POST
+def product_price_update(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    raw_price = (request.POST.get("price_toman") or "").strip()
+    raw_sale = (request.POST.get("sale_price_toman") or "").strip()
+    wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    try:
+        price = int(raw_price)
+        if price < 1:
+            raise ValueError
+        sale = int(raw_sale) if raw_sale else None
+        if sale is not None and sale < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        error = "قیمت باید عددی بزرگ‌تر از صفر باشد."
+        if wants_json:
+            return JsonResponse({"ok": False, "error": error}, status=400)
+        messages.error(request, error)
+        return redirect("storefront:manager_product_prices")
+    if sale is not None and sale >= price:
+        error = "قیمت ویژه باید کمتر از قیمت اصلی باشد."
+        if wants_json:
+            return JsonResponse({"ok": False, "error": error}, status=400)
+        messages.error(request, error)
+        return redirect("storefront:manager_product_prices")
+    before = _snapshot(product, ("price_toman", "sale_price_toman"))
+    product.price_toman = price
+    product.sale_price_toman = sale
+    product.save(update_fields=("price_toman", "sale_price_toman", "updated_at"))
+    _audit(request, "product.price_updated", "Product", product.pk, {"before": before, "after": _snapshot(product, ("price_toman", "sale_price_toman"))})
+    if wants_json:
+        return JsonResponse({
+            "ok": True,
+            "price_toman": product.price_toman,
+            "sale_price_toman": product.sale_price_toman or "",
+            "effective_toman": product.available_price_toman,
+        })
+    messages.success(request, f"قیمت «{product.name}» به‌روز شد.")
+    return redirect("storefront:manager_product_prices")
 
 
 @manager_required("catalog.manage_products")

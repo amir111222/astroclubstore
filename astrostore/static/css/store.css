@@ -266,6 +266,17 @@ main { padding-block: var(--space-8) var(--space-18); }
 .table-actions { display: flex; gap: .35rem; white-space: nowrap; }
 .filter-bar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: white; }
 .filter-bar .field { min-width: 9rem; }
+.filter-bar .field-grow { flex: 1; min-width: 14rem; }
+.price-table { table-layout: auto; }
+.price-table th, .price-table td { white-space: nowrap; padding: .4rem .5rem; vertical-align: middle; }
+.price-name { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.price-row-form { margin: 0; }
+.price-input { width: 5.25rem; min-width: 5.25rem; height: 2.1rem; padding: .15rem .4rem; }
+.price-table .button-sm { min-height: 2.1rem; padding: .2rem .65rem; }
+.price-row-form.is-saved ~ .price-effective,
+tr.is-saved .price-effective { color: var(--color-primary); font-weight: 700; }
+.load-more-wrap { display: flex; justify-content: center; padding: 1rem 0 0; }
+.data-table tr.is-updating { opacity: .65; }
 .manager-two-col { display: grid; grid-template-columns: minmax(0,1fr) minmax(17rem,.75fr); gap: 1rem; align-items: start; }
 .manager-panel { padding: 1rem; }
 .manager-panel h2 { margin: 0 0 .8rem; font-size: 1.1rem; }

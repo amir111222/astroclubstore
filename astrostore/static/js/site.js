@@ -290,6 +290,128 @@
     });
   }
 
+  const priceBoard = document.querySelector("[data-price-board]");
+  if (priceBoard) {
+    const body = priceBoard.querySelector("[data-price-body]");
+    const search = priceBoard.querySelector("[data-price-search]");
+    const category = priceBoard.querySelector("[data-price-category]");
+    const loadMore = priceBoard.querySelector("[data-load-more]");
+    const count = priceBoard.querySelector("[data-price-count]");
+    const listUrl = priceBoard.dataset.listUrl;
+    let timer = 0;
+    let requestSeq = 0;
+    let abortCtl = null;
+    const SEARCH_PAUSE_MS = 400;
+    const params = () => {
+      const q = new URLSearchParams();
+      if (search && search.value.trim()) q.set("q", search.value.trim());
+      if (category && category.value) q.set("category", category.value);
+      return q;
+    };
+    const faNum = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+    const refresh = (reset) => {
+      const seq = ++requestSeq;
+      const q = params();
+      if (reset) q.set("offset", "0");
+      else q.set("offset", loadMore.dataset.nextOffset || "0");
+      q.set("partial", "1");
+      if (reset && count) count.textContent = "در حال جست‌وجو…";
+      priceBoard.setAttribute("aria-busy", "true");
+      if (abortCtl) abortCtl.abort();
+      abortCtl = new AbortController();
+      fetch(`${listUrl}?${q.toString()}`, {
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        signal: abortCtl.signal,
+      })
+        .then((r) => r.text())
+        .then((html) => {
+          if (seq !== requestSeq) return;
+          const empty = body.querySelector("[data-empty-row]");
+          if (reset) {
+            body.innerHTML = html.trim() || '<tr data-empty-row><td colspan="9">محصولی با این فیلتر پیدا نشد.</td></tr>';
+          } else {
+            if (empty) empty.remove();
+            body.insertAdjacentHTML("beforeend", html);
+          }
+          const rows = body.querySelectorAll("[data-price-row]").length;
+          const moreHint = loadMore;
+          const pageSize = Number(priceBoard.dataset.pageSize || 25);
+          const got = (html.match(/data-price-row/g) || []).length;
+          const next = (reset ? 0 : Number(moreHint.dataset.nextOffset || 0)) + got;
+          moreHint.dataset.nextOffset = String(next);
+          moreHint.hidden = got < pageSize;
+          if (count) count.textContent = rows ? `${faNum(rows)}${moreHint.hidden ? "" : "+"} محصول در فهرست` : "محصولی پیدا نشد.";
+        })
+        .catch((err) => {
+          if (err && err.name === "AbortError") return;
+        })
+        .finally(() => {
+          if (seq === requestSeq) priceBoard.removeAttribute("aria-busy");
+        });
+    };
+    const scheduleSearch = (immediate) => {
+      window.clearTimeout(timer);
+      if (immediate) {
+        refresh(true);
+        return;
+      }
+      timer = window.setTimeout(() => refresh(true), SEARCH_PAUSE_MS);
+    };
+    const onTyped = (event) => {
+      const value = event.target.value || "";
+      const endedWord = /[\s\u200c،,.;]$/.test(value);
+      scheduleSearch(endedWord);
+    };
+    search?.addEventListener("input", onTyped);
+    search?.addEventListener("compositionend", () => scheduleSearch(false));
+    search?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        scheduleSearch(true);
+      }
+    });
+    category?.addEventListener("change", () => scheduleSearch(true));
+    priceBoard.querySelector("[data-price-filters]")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      refresh(true);
+    });
+    loadMore?.addEventListener("click", () => refresh(false));
+    body?.addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-price-form]");
+      if (!form) return;
+      event.preventDefault();
+      const row = form.closest("[data-price-row]");
+      const errorEl = row?.querySelector("[data-price-error]");
+      const effective = row?.querySelector("[data-effective]");
+      const btn = form.querySelector("button[type=submit]");
+      if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
+      row?.classList.add("is-updating");
+      if (btn) btn.disabled = true;
+      fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      })
+        .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok || !data.ok) {
+            if (errorEl) { errorEl.hidden = false; errorEl.textContent = data.error || "ذخیره نشد."; }
+            return;
+          }
+          row?.classList.add("is-saved");
+          if (effective) effective.textContent = faNum(Number(data.effective_toman).toLocaleString("en-US"));
+          window.setTimeout(() => row?.classList.remove("is-saved"), 1600);
+        })
+        .catch(() => {
+          if (errorEl) { errorEl.hidden = false; errorEl.textContent = "ارتباط با سرور برقرار نشد."; }
+        })
+        .finally(() => {
+          row?.classList.remove("is-updating");
+          if (btn) btn.disabled = false;
+        });
+    });
+  }
+
   // forms on product card (data-card-cart) and product detail (data-add-to-cart)
   document.addEventListener("submit", (e) => {
     const form = e.target.closest("[data-card-cart],[data-add-to-cart]");

@@ -113,6 +113,21 @@ class OTPServiceTests(TestCase):
         self.assertNotIn("welcome", str(ctx.exception))
         self.assertIn("کاوه‌نگار", str(ctx.exception))
 
+    @override_settings(
+        KAVENEGAR_API_KEY="test-key",
+        KAVENEGAR_OTP_TEMPLATE="verify",
+        DEBUG=False,
+        OTP_CONSOLE_FALLBACK=False,
+    )
+    @patch("account.providers.urlopen")
+    def test_kavenegar_maps_insufficient_credit(self, urlopen):
+        response = urlopen.return_value.__enter__.return_value
+        response.read.return_value = b'{"return":{"status":418,"message":"credit"}}'
+        with self.assertRaises(SMSProviderError) as ctx:
+            send_verification_code("09121234567", "123456")
+        self.assertIn("اعتبار", str(ctx.exception))
+        self.assertNotIn("credit", str(ctx.exception))
+
 
 class AccountViewTests(TestCase):
     @patch("account.views.request_otp")

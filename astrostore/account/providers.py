@@ -15,13 +15,17 @@ class SMSProviderError(Exception):
     """A safe-to-display SMS provider failure; never contains credentials or OTP values."""
 
 
+# Lookup verify API: https://kavenegar.com/rest.html#sms-Lookup
 _KAVENEGAR_USER_ERRORS = {
     411: "شمارهٔ همراه معتبر نیست.",
-    418: "ارسال پیامک در حال حاضر ممکن نیست.",
+    418: "اعتبار حساب پیامک کافی نیست.",
+    422: "کد تأیید قابل ارسال نیست.",
     424: "الگوی پیامک کاوه‌نگار پیدا نشد یا هنوز تأیید نشده است.",
     426: "سرویس اعتبارسنجی کاوه‌نگار برای این حساب فعال نیست.",
+    428: "ارسال کد از طریق تماس ممکن نیست.",
     431: "کد تأیید قابل ارسال نیست.",
     432: "الگوی پیامک باید شامل %token باشد.",
+    607: "سرویس پیامک درخواست را نپذیرفت.",
 }
 
 
@@ -81,6 +85,7 @@ def send_verification_code(phone_number, code):
         return True
     if not api_key or not template:
         raise SMSProviderError("سرویس پیامک پیکربندی نشده است.")
-    if any(ch in token for ch in (" ", "\n", "\t", "_")):
+    # Lookup token: no space/newline/underscore; max 100 chars (status 431 / 422).
+    if not token or len(token) > 100 or any(ch in token for ch in (" ", "\n", "\t", "_")):
         raise SMSProviderError("کد تأیید قابل ارسال نیست.")
     return _kavenegar_lookup(local_phone(phone_number), token, template)

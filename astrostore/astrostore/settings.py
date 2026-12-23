@@ -144,14 +144,15 @@ PRIVATE_MEDIA_ROOT = Path(os.environ.get("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "p
 DIGITAL_MAX_UPLOAD_MB = int(os.environ.get("DIGITAL_MAX_UPLOAD_MB", "200"))
 DIGITAL_DOWNLOAD_LIMIT = int(os.environ.get("DIGITAL_DOWNLOAD_LIMIT", "5"))
 class StoreManifestStaticFilesStorage(ManifestStaticFilesStorage):
-    """Skip Tailwind source files; they are build inputs, not hashed stylesheets."""
+    """Keep Tailwind source and TinyMCE vendor paths unhashed, but still listed in the manifest."""
+
+    def hashed_name(self, name, content=None, filename=None):
+        if name.endswith(".input.css") or name.startswith("vendor/tinymce/"):
+            return name
+        return super().hashed_name(name, content, filename)
 
     def post_process(self, paths, dry_run=False, **options):
-        filtered = {
-            name: details
-            for name, details in paths.items()
-            if not name.endswith(".input.css") and not name.startswith("vendor/tinymce/")
-        }
+        filtered = {name: details for name, details in paths.items() if not name.endswith(".input.css")}
         yield from super().post_process(filtered, dry_run=dry_run, **options)
 
 

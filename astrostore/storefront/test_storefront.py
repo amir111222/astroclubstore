@@ -9,6 +9,7 @@ from storefront.widgets import RichTextWidget
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
 from storefront.models import SETTINGS_CONTENT_PAGES, ContentPage, HeroBanner, HomeSection
+from astrostore.settings import StoreManifestStaticFilesStorage
 from storefront.manager_views import PRICE_BOARD_PAGE_SIZE
 
 
@@ -232,6 +233,11 @@ class ManagerRichTextEditorTests(TestCase):
         response = self.client.post(reverse("storefront:manager_editor_image"), {"file": fake})
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.json())
+
+    def test_tinymce_vendor_paths_stay_in_static_manifest(self):
+        storage = StoreManifestStaticFilesStorage()
+        self.assertEqual(storage.hashed_name("vendor/tinymce/tinymce.min.js"), "vendor/tinymce/tinymce.min.js")
+        self.assertEqual(storage.hashed_name("vendor/tinymce/plugins/image/plugin.min.js"), "vendor/tinymce/plugins/image/plugin.min.js")
 
     def test_staff_without_content_permission_cannot_upload_editor_image(self):
         staff = User.objects.create_user(phone_number="09129876543", is_staff=True)

@@ -12,7 +12,7 @@
         {% for banner in banners %}
           <div class="hero-slide" data-banner-slide aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}" {% if forloop.first %}aria-current="true"{% endif %}>
             {% if banner.cta_url %}
-              <a class="hero-slide-link" href="{{ banner.cta_url }}">
+              <a class="hero-slide-link" href="{{ banner.cta_url }}" target="_blank" rel="noopener noreferrer">
                 <img src="{{ banner.image.url }}" alt="{{ banner.image_alt|default:banner.title }}" {% if forloop.first %}loading="eager"{% else %}loading="lazy"{% endif %}>
               </a>
             {% else %}

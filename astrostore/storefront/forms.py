@@ -50,7 +50,7 @@ class BannerForm(forms.ModelForm):
         }
         help_texts = {
             "title": "فقط در مدیریت دیده می‌شود.",
-            "cta_url": "با کلیک روی تصویر باز می‌شود. مسیر داخلی مثل /products/ یا پیوند HTTPS.",
+            "cta_url": "با کلیک روی تصویر در زبانهٔ تازه باز می‌شود. مسیر داخلی مثل /products/ یا پیوند HTTPS.",
         }
         widgets = {"starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}), "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"})}
 

@@ -68,6 +68,8 @@ class HomeBannerSliderTests(TestCase):
         self.assertContains(response, "data-banner-slider")
         self.assertContains(response, 'class="hero-slide-link"')
         self.assertContains(response, 'href="/products/item1/"')
+        self.assertContains(response, 'target="_blank"')
+        self.assertContains(response, 'rel="noopener noreferrer"')
         self.assertContains(response, "data-banner-next")
         self.assertContains(response, "data-banner-prev")
         self.assertContains(response, "data-banner-dot")

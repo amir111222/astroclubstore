@@ -17,6 +17,7 @@ urlpatterns = [
     path("robots.txt", views.robots_txt, name="robots"),
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="sitemap"),
     path("management/", manager_views.dashboard, name="manager_dashboard"),
+    path("management/editor/images/", manager_views.editor_image_upload, name="manager_editor_image"),
     path("management/products/", manager_views.product_list, name="manager_products"),
     path("management/prices/", manager_views.product_prices, name="manager_product_prices"),
     path("management/prices/<int:pk>/", manager_views.product_price_update, name="manager_product_price_update"),

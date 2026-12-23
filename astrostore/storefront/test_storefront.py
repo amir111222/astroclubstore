@@ -3,7 +3,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from account.models import User
+from catalog.forms import ProductForm
 from catalog.models import Category, Product
+from storefront.widgets import RichTextWidget
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
 from storefront.models import SETTINGS_CONTENT_PAGES, ContentPage, HeroBanner, HomeSection
@@ -175,6 +177,72 @@ class LegalPageSettingsTests(TestCase):
 
     def test_unknown_legal_slug_is_not_found(self):
         self.assertEqual(self.client.get(reverse("storefront:manager_legal_page", args=("not-a-page",))).status_code, 404)
+
+    def test_legal_page_editor_loads_tinymce(self):
+        response = self.client.get(reverse("storefront:manager_legal_page", args=("shipping",)))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "tinymce.min.js")
+        self.assertContains(response, "js/editor.js")
+
+    def test_legal_page_html_is_sanitized_on_public_page(self):
+        url = reverse("storefront:manager_legal_page", args=("shipping",))
+        response = self.client.post(url, {
+            "title": "ارسال و تحویل",
+            "body": '<p>سفارش‌ها معمولاً ظرف سه روز کاری ارسال می‌شوند.</p><script>alert(1)</script>',
+            "meta_description": "شرایط ارسال",
+            "is_published": "on",
+        })
+        self.assertRedirects(response, reverse("storefront:manager_settings"))
+        page = ContentPage.objects.get(slug="shipping")
+        self.assertIn("<p>", page.body)
+        self.assertNotIn("<script>", page.body)
+        public = self.client.get(reverse("storefront:content_page", args=("shipping",)))
+        self.assertContains(public, "ظرف سه روز کاری")
+        self.assertNotContains(public, "<script>")
+
+
+class ManagerRichTextEditorTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_superuser(phone_number="09121234567", password="safe-test-password")
+        self.client.force_login(self.owner)
+
+    def test_product_form_uses_shared_rich_text_widget(self):
+        self.assertIsInstance(ProductForm().fields["description"].widget, RichTextWidget)
+
+    def test_product_create_page_loads_editor(self):
+        response = self.client.get(reverse("storefront:manager_product_create"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-rich-editor")
+        self.assertContains(response, reverse("storefront:manager_editor_image"))
+
+    def test_editor_image_upload_saves_valid_png(self):
+        png = SimpleUploadedFile(
+            "editor.png",
+            b"\x89PNG\r\n\x1a\n" + bytes(range(16)),
+            content_type="image/png",
+        )
+        response = self.client.post(reverse("storefront:manager_editor_image"), {"file": png})
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("location", payload)
+        self.assertIn("/media/editor/", payload["location"])
+
+    def test_editor_image_upload_rejects_disguised_file(self):
+        fake = SimpleUploadedFile("fake.png", b"not-an-image", content_type="image/png")
+        response = self.client.post(reverse("storefront:manager_editor_image"), {"file": fake})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.json())
+
+    def test_staff_without_content_permission_cannot_upload_editor_image(self):
+        staff = User.objects.create_user(phone_number="09129876543", is_staff=True)
+        self.client.force_login(staff)
+        png = SimpleUploadedFile(
+            "editor.png",
+            b"\x89PNG\r\n\x1a\n" + bytes(range(16)),
+            content_type="image/png",
+        )
+        response = self.client.post(reverse("storefront:manager_editor_image"), {"file": png})
+        self.assertEqual(response.status_code, 403)
 
 
 class ManagerRefundWorkflowTests(TestCase):

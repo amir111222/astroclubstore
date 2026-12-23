@@ -3,7 +3,7 @@
 {% block content %}
 <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'storefront:home' %}">خانه</a><span class="breadcrumb-separator">/</span><span>{% if active_category %}{{ active_category.name }}{% elif query %}نتایج جست‌وجو{% else %}همهٔ محصولات{% endif %}</span></nav>
 <div class="section-heading">
-  <div><span class="eyebrow">کاتالوگ فروشگاه</span><h1 class="page-title">{% if active_category %}{{ active_category.name }}{% elif query %}جست‌وجو برای «{{ query }}»{% else %}همهٔ محصولات{% endif %}</h1></div>
+  <div><span class="eyebrow">کاتالوگ فروشگاه</span><h1 class="page-title">{% if active_category %}{{ active_category.name }}{% elif query %}جست‌وجو برای «{{ query }}»{% else %}همهٔ محصولات{% endif %}</h1>{% if active_category and active_category.description %}<div class="muted rich-content">{{ active_category.description|richtext }}</div>{% endif %}</div>
   <span class="muted small">{{ page_obj.paginator.count|toman }} کالا</span>
 </div>
 <div class="listing-layout">

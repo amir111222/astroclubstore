@@ -1,0 +1,8 @@
+.tox-tinymce { direction: ltr; max-width: 100%; }
+.form-stack .tox-tinymce, .form-grid .tox-tinymce { margin-top: .25rem; }
+.rich-content { white-space: normal; }
+.rich-content p { margin: 0 0 1em; }
+.rich-content img { max-width: 100%; height: auto; }
+.rich-content table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+.rich-content th, .rich-content td { border: 1px solid var(--color-border, #ddd); padding: .4rem .6rem; }
+.faq-item .rich-content { margin-top: .75rem; }

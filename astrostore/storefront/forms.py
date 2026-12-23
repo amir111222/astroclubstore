@@ -3,6 +3,8 @@ from django import forms
 from commerce.models import Coupon
 from payments.models import RefundRecord
 from .models import ContentPage, FAQ, HeroBanner, HomeSection, ShippingRate, StoreSettings
+from .sanitize import sanitize_html
+from .widgets import RichTextWidget
 
 
 class StoreSettingsForm(forms.ModelForm):
@@ -73,8 +75,12 @@ class ContentPageForm(forms.ModelForm):
     class Meta:
         model = ContentPage
         fields = ("slug", "title", "body", "meta_description", "is_published")
-        labels = {"slug": "نشانی", "title": "عنوان صفحه", "body": "متن ساده", "meta_description": "توضیح متا", "is_published": "منتشرشده"}
-        widgets = {"body": forms.Textarea(attrs={"rows": 12}), "meta_description": forms.Textarea(attrs={"rows": 2})}
+        labels = {"slug": "نشانی", "title": "عنوان صفحه", "body": "متن صفحه", "meta_description": "توضیح متا", "is_published": "منتشرشده"}
+        widgets = {"body": RichTextWidget(attrs={"rows": 12}), "meta_description": forms.Textarea(attrs={"rows": 2})}
+
+    def clean_body(self):
+        value = self.cleaned_data.get("body") or ""
+        return sanitize_html(value) if value else value
 
 
 class LegalPageForm(forms.ModelForm):
@@ -88,9 +94,13 @@ class LegalPageForm(forms.ModelForm):
             "is_published": "در فروشگاه نمایش داده شود",
         }
         widgets = {
-            "body": forms.Textarea(attrs={"rows": 16}),
+            "body": RichTextWidget(attrs={"rows": 16}),
             "meta_description": forms.Textarea(attrs={"rows": 2}),
         }
+
+    def clean_body(self):
+        value = self.cleaned_data.get("body") or ""
+        return sanitize_html(value) if value else value
 
 
 class FAQForm(forms.ModelForm):
@@ -98,7 +108,11 @@ class FAQForm(forms.ModelForm):
         model = FAQ
         fields = ("question", "answer", "position", "is_published")
         labels = {"question": "پرسش", "answer": "پاسخ", "position": "ترتیب", "is_published": "نمایش"}
-        widgets = {"answer": forms.Textarea(attrs={"rows": 4})}
+        widgets = {"answer": RichTextWidget(attrs={"rows": 8})}
+
+    def clean_answer(self):
+        value = self.cleaned_data.get("answer") or ""
+        return sanitize_html(value) if value else value
 
 
 class CouponForm(forms.ModelForm):

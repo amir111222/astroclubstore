@@ -240,6 +240,11 @@ main { padding-block: var(--space-8) var(--space-18); }
 .pagination a, .pagination span { min-width: 2.4rem; min-height: 2.4rem; display: grid; place-items: center; padding: .3rem; border: 1px solid var(--color-border); border-radius: 50%; background: white; }
 .pagination .current { color: white; border-color: var(--color-primary); background: var(--color-primary); }
 .info-copy { max-width: 54rem; white-space: pre-line; line-height: 2; }
+.info-copy.rich-content, .rich-content { white-space: normal; }
+.rich-content p { margin: 0 0 1em; }
+.rich-content img { max-width: 100%; height: auto; }
+.rich-content table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+.rich-content th, .rich-content td { border: 1px solid var(--color-border); padding: .4rem .6rem; }
 .info-card { padding: 1.2rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: white; }
 .faq-list { display: grid; gap: .75rem; }
 .faq-item { padding: 1rem 1.2rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: white; }

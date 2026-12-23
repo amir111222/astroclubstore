@@ -147,7 +147,11 @@ class StoreManifestStaticFilesStorage(ManifestStaticFilesStorage):
     """Skip Tailwind source files; they are build inputs, not hashed stylesheets."""
 
     def post_process(self, paths, dry_run=False, **options):
-        filtered = {name: details for name, details in paths.items() if not name.endswith(".input.css")}
+        filtered = {
+            name: details
+            for name, details in paths.items()
+            if not name.endswith(".input.css") and not name.startswith("vendor/tinymce/")
+        }
         yield from super().post_process(filtered, dry_run=dry_run, **options)
 
 
@@ -162,7 +166,7 @@ STORAGES = {
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
-DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 
 LOGIN_URL = "account:login"
 LOGIN_REDIRECT_URL = "account:profile"

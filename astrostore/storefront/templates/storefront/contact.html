@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load catalog_tags %}
 {% block content %}
 <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'storefront:home' %}">خانه</a><span>/</span><span>تماس با ما</span></nav>
 <span class="eyebrow">پشتیبانی فروشگاه</span><h1 class="page-title">تماس با ما</h1>
 <div class="manager-two-col">
   <section class="info-card">
-    {% if page and page.body %}<div class="info-copy">{{ page.body|linebreaks }}</div>{% endif %}
+    {% if page and page.body %}<div class="info-copy rich-content">{{ page.body|richtext }}</div>{% endif %}
     {% if store_settings.contact_phone %}<p><strong>تلفن:</strong> <a class="text-link" dir="ltr" href="tel:{{ store_settings.contact_phone }}">{{ store_settings.contact_phone }}</a></p>{% endif %}
     {% if store_settings.contact_email %}<p><strong>ایمیل:</strong> <a class="text-link" dir="ltr" href="mailto:{{ store_settings.contact_email }}">{{ store_settings.contact_email }}</a></p>{% endif %}
     {% if store_settings.contact_address %}<p><strong>نشانی:</strong> {{ store_settings.contact_address }}</p>{% endif %}

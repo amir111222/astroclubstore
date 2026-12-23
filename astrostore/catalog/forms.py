@@ -4,6 +4,9 @@ from django import forms
 from django.forms import inlineformset_factory
 from django.utils.text import slugify
 
+from storefront.sanitize import sanitize_html
+from storefront.widgets import RichTextWidget
+
 from .models import Category, DigitalAsset, Product, ProductImage, ProductVariant
 
 
@@ -23,10 +26,14 @@ class ProductForm(forms.ModelForm):
             "status": "وضعیت انتشار", "is_featured": "محصول ویژه", "is_new": "تازه‌وارد", "is_bestseller": "پرفروش",
         }
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 6}),
+            "description": RichTextWidget(attrs={"rows": 10}),
             "short_description": forms.Textarea(attrs={"rows": 2}),
             "specifications": forms.Textarea(attrs={"rows": 5, "dir": "ltr"}),
         }
+
+    def clean_description(self):
+        value = self.cleaned_data.get("description") or ""
+        return sanitize_html(value) if value else value
 
     def clean_slug(self):
         slug = self.cleaned_data.get("slug", "").strip()
@@ -45,7 +52,11 @@ class CategoryForm(forms.ModelForm):
         model = Category
         fields = ("name", "slug", "description", "parent", "image", "position", "is_active")
         labels = {"name": "نام دسته", "slug": "نشانی", "description": "توضیحات", "parent": "دستهٔ والد", "image": "تصویر", "position": "ترتیب", "is_active": "نمایش در فروشگاه"}
-        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"description": RichTextWidget(attrs={"rows": 6})}
+
+    def clean_description(self):
+        value = self.cleaned_data.get("description") or ""
+        return sanitize_html(value) if value else value
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -88,7 +99,7 @@ class DigitalProductForm(forms.ModelForm):
             "sale_price_toman": "قیمت ویژه به تومان", "status": "وضعیت انتشار",
         }
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 6}),
+            "description": RichTextWidget(attrs={"rows": 10}),
             "short_description": forms.Textarea(attrs={"rows": 2}),
         }
 
@@ -97,6 +108,10 @@ class DigitalProductForm(forms.ModelForm):
         self.fields["slug"].required = False
         self.fields["price_toman"].required = False
         self.fields["price_toman"].help_text = "برای محصول رایگان لازم نیست."
+
+    def clean_description(self):
+        value = self.cleaned_data.get("description") or ""
+        return sanitize_html(value) if value else value
 
     def clean_slug(self):
         slug = self.cleaned_data.get("slug", "").strip()

@@ -7,7 +7,9 @@ from urllib.parse import quote
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.storage import default_storage
+from django.utils.text import get_valid_filename
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
@@ -19,6 +21,7 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from catalog.forms import CategoryForm, DigitalAssetFormSet, DigitalProductForm, ProductForm, ProductImageFormSet, ProductVariantFormSet
+from catalog.validators import validate_image_upload
 from catalog.models import Category, InventoryMovement, Product, ProductImage, ProductVariant
 from catalog.search import normalize_search
 from commerce.forms import OrderStatusForm
@@ -34,6 +37,25 @@ from .models import (
     SETTINGS_CONTENT_PAGES, AuditLog, ContentPage, FAQ, HeroBanner, HomeSection, ShippingRate,
     StoreSettings, content_page_public_path, ensure_legal_pages,
 )
+
+
+EDITOR_UPLOAD_PERMISSIONS = (
+    "storefront.manage_store_content",
+    "storefront.manage_store_settings",
+    "catalog.manage_products",
+    "catalog.manage_categories",
+)
+
+
+def editor_upload_required(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect(f"{reverse('account:login')}?next={quote(request.get_full_path())}")
+        if not request.user.is_staff or not any(request.user.has_perm(perm) for perm in EDITOR_UPLOAD_PERMISSIONS):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return wrapped
 
 
 def manager_required(permission):
@@ -59,6 +81,24 @@ def _audit(request, action, object_type, object_id="", changes=None):
 
 def _snapshot(instance, fields):
     return {field: str(getattr(instance, field)) for field in fields}
+
+
+@editor_upload_required
+@require_POST
+def editor_image_upload(request):
+    upload = request.FILES.get("file")
+    if not upload:
+        return JsonResponse({"error": "فایل ارسال نشده است."}, status=400)
+    try:
+        validate_image_upload(upload)
+    except ValidationError as exc:
+        return JsonResponse({"error": " ".join(exc.messages)}, status=400)
+    name = get_valid_filename(getattr(upload, "name", "") or "image.png")
+    stored = default_storage.save(f"editor/{timezone.now():%Y/%m/}{name}", upload)
+    url = default_storage.url(stored)
+    if not url.startswith(("http://", "https://")):
+        url = request.build_absolute_uri(url)
+    return JsonResponse({"location": url})
 
 
 @manager_required("storefront.view_store_dashboard")

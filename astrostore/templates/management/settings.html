@@ -43,7 +43,7 @@
     {% for page in legal_pages %}
       <article class="surface manager-panel legal-page-card">
         <h3>{{ page.title }}</h3>
-        <p class="muted">{% if page.body %}{{ page.body|truncatewords:28 }}{% else %}هنوز متنی ثبت نشده است.{% endif %}</p>
+        <p class="muted">{% if page.body %}{{ page.body|striptags|truncatewords:28 }}{% else %}هنوز متنی ثبت نشده است.{% endif %}</p>
         <p class="small">{% if page.is_published %}منتشرشده{% else %}پیش‌نویس{% endif %} · <bdi dir="ltr">{{ page.public_path }}</bdi></p>
         <div class="form-actions">
           <a class="button button-primary button-sm" href="{% url 'storefront:manager_legal_page' slug=page.slug %}">ویرایش این صفحه</a>

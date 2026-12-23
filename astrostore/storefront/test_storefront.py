@@ -62,12 +62,12 @@ class HomeBannerSliderTests(TestCase):
         )
 
     def test_home_uses_image_links_and_digikala_style_nav(self):
-        HeroBanner.objects.create(title="اول", image=self._png("a.png"), cta_url="/products/", is_active=True, position=0)
+        HeroBanner.objects.create(title="اول", image=self._png("a.png"), cta_url="/products/item1/", is_active=True, position=0)
         HeroBanner.objects.create(title="دوم", image=self._png("b.png"), cta_url="https://example.com/sale", is_active=True, position=1)
         response = self.client.get(reverse("storefront:home"))
         self.assertContains(response, "data-banner-slider")
         self.assertContains(response, 'class="hero-slide-link"')
-        self.assertContains(response, 'href="/products/"')
+        self.assertContains(response, 'href="/products/item1/"')
         self.assertContains(response, "data-banner-next")
         self.assertContains(response, "data-banner-prev")
         self.assertContains(response, "data-banner-dot")

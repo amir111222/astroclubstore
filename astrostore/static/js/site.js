@@ -146,7 +146,7 @@
         const elapsed = Math.max(1, Date.now() - drag.t);
         const width = units();
         const velocity = deltaX / elapsed;
-        const dragged = drag.moved || Math.abs(deltaX) > 8;
+        const dragged = Boolean(drag.moved);
         slider.classList.remove("is-dragging");
         try { slider.releasePointerCapture(event.pointerId); } catch (_) {}
         drag = null;
@@ -169,7 +169,6 @@
         motion += 1;
         settle();
         drag = { x: event.clientX, y: event.clientY, t: Date.now(), id: event.pointerId, moved: false, origin: -slot() * units() };
-        try { slider.setPointerCapture(event.pointerId); } catch (_) {}
       });
       slider.addEventListener("pointermove", (event) => {
         if (!drag || drag.id !== event.pointerId) return;
@@ -182,14 +181,19 @@
           start();
           return;
         }
-        drag.moved = true;
-        slider.classList.add("is-dragging");
+        if (!drag.moved) {
+          drag.moved = true;
+          try { slider.setPointerCapture(event.pointerId); } catch (_) {}
+          slider.classList.add("is-dragging");
+        }
         setOffset(drag.origin + deltaX, false);
       });
       slider.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointerup", endDrag);
       slider.addEventListener("pointercancel", (event) => {
         if (!drag || drag.id !== event.pointerId) return;
         slider.classList.remove("is-dragging");
+        try { slider.releasePointerCapture(event.pointerId); } catch (_) {}
         drag = null;
         go(active);
       });

@@ -5,25 +5,26 @@
 <meta name="enamad" content="18053408" />
 {% endblock %}
 {% block content %}
-<section class="hero{% if banners %} hero-with-banner{% endif %}" aria-label="معرفی فروشگاه">
+<section class="hero{% if banners %} hero-slider{% endif %}" {% if banners %}data-banner-slider aria-roledescription="carousel"{% endif %} aria-label="بنرهای فروشگاه">
   {% if banners %}
-    <div class="hero-copy">
-      {% for banner in banners %}
-        <div class="hero-slide" data-banner-slide data-banner-image="{% if banner.image %}{{ banner.image.url }}{% endif %}" {% if not forloop.first %}hidden{% endif %}>
-          <span class="eyebrow">انتخابی برای شما</span>
-          <h1>{{ banner.title }}</h1>
-          {% if banner.description %}<p>{{ banner.description }}</p>{% endif %}
-          {% if banner.cta_text and banner.cta_url %}<a class="button button-primary" href="{{ banner.cta_url }}">{{ banner.cta_text }} <span aria-hidden="true">←</span></a>{% endif %}
-        </div>
-      {% endfor %}
+    <div class="hero-viewport">
+      <div class="hero-track" data-banner-track>
+        {% for banner in banners %}
+          <div class="hero-slide" data-banner-slide aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}" {% if forloop.first %}aria-current="true"{% endif %}>
+            {% if banner.cta_url %}
+              <a class="hero-slide-link" href="{{ banner.cta_url }}">
+                <img src="{{ banner.image.url }}" alt="{{ banner.image_alt|default:banner.title }}" {% if forloop.first %}loading="eager"{% else %}loading="lazy"{% endif %}>
+              </a>
+            {% else %}
+              <img src="{{ banner.image.url }}" alt="{{ banner.image_alt|default:banner.title }}" {% if forloop.first %}loading="eager"{% else %}loading="lazy"{% endif %}>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <span class="hero-orbit"></span><span class="hero-disc"></span><span class="hero-dots"></span>
-    </div>
-    {% with first_banner=banners.0 %}
-      {% if first_banner.image %}<img class="hero-banner-image" data-hero-image src="{{ first_banner.image.url }}" alt="" aria-hidden="true" loading="eager">{% endif %}
-    {% endwith %}
     {% if banners|length > 1 %}
+      <button class="hero-nav hero-nav-prev" type="button" data-banner-prev aria-label="بنر قبلی"></button>
+      <button class="hero-nav hero-nav-next" type="button" data-banner-next aria-label="بنر بعدی"></button>
       <div class="banner-controls" aria-label="انتخاب بنر">
         {% for banner in banners %}<button class="banner-dot" type="button" data-banner-dot="{{ forloop.counter0 }}" aria-label="بنر {{ forloop.counter }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}"></button>{% endfor %}
       </div>

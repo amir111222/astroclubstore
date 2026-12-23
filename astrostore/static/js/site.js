@@ -54,71 +54,158 @@
     });
   }
 
-  const slides = Array.from(document.querySelectorAll("[data-banner-slide]"));
-  const dots = Array.from(document.querySelectorAll("[data-banner-dot]"));
-  if (slides.length > 1) {
-    let active = 0;
-    let timer = null;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const show = (index) => {
-      active = (index + slides.length) % slides.length;
-      const heroImage = document.querySelector("[data-hero-image]");
-      if (heroImage && slides[active].dataset.bannerImage) {
-        heroImage.src = slides[active].dataset.bannerImage;
+  const slider = document.querySelector("[data-banner-slider]");
+  if (slider) {
+    const track = slider.querySelector("[data-banner-track]");
+    const slides = Array.from(slider.querySelectorAll("[data-banner-slide]"));
+    const dots = Array.from(slider.querySelectorAll("[data-banner-dot]"));
+    const prev = slider.querySelector("[data-banner-prev]");
+    const next = slider.querySelector("[data-banner-next]");
+    if (track && slides.length) {
+      let active = 0;
+      let timer = null;
+      let looping = false;
+      let motion = 0;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const loop = slides.length > 1;
+      if (loop) {
+        const head = slides[0].cloneNode(true);
+        const tail = slides[slides.length - 1].cloneNode(true);
+        [head, tail].forEach((clone) => {
+          clone.dataset.bannerClone = "true";
+          clone.setAttribute("aria-hidden", "true");
+          clone.removeAttribute("aria-current");
+        });
+        track.appendChild(head);
+        track.insertBefore(tail, slides[0]);
       }
-      slides.forEach((slide, i) => {
-        slide.hidden = i !== active;
-        slide.setAttribute("aria-hidden", String(i !== active));
+      const units = () => slider.getBoundingClientRect().width || 1;
+      const slot = () => (loop ? active + 1 : active);
+      const setOffset = (px, animate) => {
+        track.style.transition = animate && !reducedMotion ? "transform .45s cubic-bezier(.22,.61,.36,1)" : "none";
+        track.style.transform = `translate3d(${px}px, 0, 0)`;
+      };
+      const sync = () => {
+        slides.forEach((slide, i) => {
+          const current = i === active;
+          slide.setAttribute("aria-hidden", String(!current));
+          if (current) slide.setAttribute("aria-current", "true");
+          else slide.removeAttribute("aria-current");
+        });
+        dots.forEach((dot, i) => {
+          if (i === active) dot.setAttribute("aria-current", "true");
+          else dot.removeAttribute("aria-current");
+        });
+      };
+      const settle = () => {
+        looping = false;
+        setOffset(-slot() * units(), false);
+      };
+      const go = (index, restart = true) => {
+        const count = slides.length;
+        const nextIndex = ((index % count) + count) % count;
+        let toSlot = loop ? nextIndex + 1 : nextIndex;
+        if (loop && active === 0 && nextIndex === count - 1) toSlot = 0;
+        if (loop && active === count - 1 && nextIndex === 0) toSlot = count + 1;
+        active = nextIndex;
+        looping = loop && (toSlot === 0 || toSlot === count + 1);
+        const token = ++motion;
+        sync();
+        setOffset(-toSlot * units(), true);
+        if (restart) start();
+        if (!looping) return;
+        const finish = (event) => {
+          if (token !== motion) return;
+          if (event && event.propertyName && event.propertyName !== "transform") return;
+          track.removeEventListener("transitionend", finish);
+          settle();
+        };
+        track.addEventListener("transitionend", finish);
+        window.setTimeout(finish, 520);
+      };
+      const stop = () => { if (timer) window.clearInterval(timer); timer = null; };
+      const start = () => {
+        stop();
+        if (!reducedMotion && loop) timer = window.setInterval(() => go(active + 1, false), 5000);
+      };
+      dots.forEach((dot) => dot.addEventListener("click", () => go(Number(dot.dataset.bannerDot) || 0)));
+      prev?.addEventListener("click", () => go(active - 1));
+      next?.addEventListener("click", () => go(active + 1));
+      slider.addEventListener("mouseenter", stop);
+      slider.addEventListener("mouseleave", start);
+      slider.addEventListener("focusin", stop);
+      slider.addEventListener("focusout", (event) => {
+        if (!slider.contains(event.relatedTarget)) start();
       });
-      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
-    };
-    const stop = () => { if (timer) window.clearInterval(timer); timer = null; };
-    const start = () => {
-      stop();
-      if (!reducedMotion) timer = window.setInterval(() => show(active + 1), 5500);
-    };
-    dots.forEach((dot) => dot.addEventListener("click", () => {
-      show(Number(dot.dataset.bannerDot) || 0);
-      start();
-    }));
-    const hero = slides[0].closest(".hero");
-    if (hero) {
-      hero.addEventListener("mouseenter", stop);
-      hero.addEventListener("mouseleave", start);
-      hero.addEventListener("focusin", stop);
-      hero.addEventListener("focusout", (event) => {
-        if (!hero.contains(event.relatedTarget)) start();
-      });
-
-      let pointerStart = null;
+      let drag = null;
       let suppressClickUntil = 0;
-      hero.addEventListener("pointerdown", (event) => {
+      const endDrag = (event) => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const deltaX = event.clientX - drag.x;
+        const deltaY = event.clientY - drag.y;
+        const elapsed = Math.max(1, Date.now() - drag.t);
+        const width = units();
+        const velocity = deltaX / elapsed;
+        const dragged = drag.moved || Math.abs(deltaX) > 8;
+        slider.classList.remove("is-dragging");
+        try { slider.releasePointerCapture(event.pointerId); } catch (_) {}
+        drag = null;
+        if (!dragged || Math.abs(deltaX) < Math.abs(deltaY) * 1.1) {
+          go(active);
+          return;
+        }
+        let steps = Math.round(-deltaX / width);
+        if (steps === 0 && (Math.abs(deltaX) > width * 0.18 || Math.abs(velocity) > 0.45)) {
+          steps = deltaX < 0 ? 1 : -1;
+        }
+        go(active + steps);
+        if (dragged) suppressClickUntil = Date.now() + 500;
+      };
+      slider.addEventListener("pointerdown", (event) => {
+        if (!loop) return;
         if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
-        pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
-        try { hero.setPointerCapture(event.pointerId); } catch (_) {}
+        if (event.target.closest(".hero-nav, .banner-controls")) return;
+        stop();
+        motion += 1;
+        settle();
+        drag = { x: event.clientX, y: event.clientY, t: Date.now(), id: event.pointerId, moved: false, origin: -slot() * units() };
+        try { slider.setPointerCapture(event.pointerId); } catch (_) {}
       });
-      hero.addEventListener("pointerup", (event) => {
-        if (!pointerStart || pointerStart.id !== event.pointerId) return;
-        const deltaX = event.clientX - pointerStart.x;
-        const deltaY = event.clientY - pointerStart.y;
-        pointerStart = null;
-        if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
-        show(active + (deltaX < 0 ? 1 : -1));
-        start();
-        suppressClickUntil = Date.now() + 500;
+      slider.addEventListener("pointermove", (event) => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const deltaX = event.clientX - drag.x;
+        const deltaY = event.clientY - drag.y;
+        if (!drag.moved && Math.abs(deltaX) < 4 && Math.abs(deltaY) < 4) return;
+        if (!drag.moved && Math.abs(deltaY) > Math.abs(deltaX) * 1.2) {
+          drag = null;
+          slider.classList.remove("is-dragging");
+          start();
+          return;
+        }
+        drag.moved = true;
+        slider.classList.add("is-dragging");
+        setOffset(drag.origin + deltaX, false);
       });
-      hero.addEventListener("pointercancel", () => { pointerStart = null; });
-      hero.addEventListener("click", (event) => {
+      slider.addEventListener("pointerup", endDrag);
+      slider.addEventListener("pointercancel", (event) => {
+        if (!drag || drag.id !== event.pointerId) return;
+        slider.classList.remove("is-dragging");
+        drag = null;
+        go(active);
+      });
+      slider.addEventListener("click", (event) => {
         if (event.detail && Date.now() < suppressClickUntil) {
           event.preventDefault();
           event.stopPropagation();
           suppressClickUntil = 0;
         }
       }, true);
-      hero.addEventListener("dragstart", (event) => event.preventDefault());
+      slider.addEventListener("dragstart", (event) => event.preventDefault());
+      window.addEventListener("resize", () => settle());
+      settle();
+      sync();
+      start();
     }
-    show(0);
-    start();
   }
 
   const numberFormat = new Intl.NumberFormat("fa-IR");

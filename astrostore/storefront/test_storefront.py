@@ -6,7 +6,7 @@ from account.models import User
 from catalog.models import Category, Product
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
-from storefront.models import SETTINGS_CONTENT_PAGES, ContentPage, HomeSection
+from storefront.models import SETTINGS_CONTENT_PAGES, ContentPage, HeroBanner, HomeSection
 from storefront.manager_views import PRICE_BOARD_PAGE_SIZE
 
 
@@ -48,6 +48,38 @@ class HomeSectionImageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         section = HomeSection.objects.get(title="ویژه هفته")
         self.assertTrue(section.image)
+
+
+class HomeBannerSliderTests(TestCase):
+    def _png(self, name):
+        return SimpleUploadedFile(
+            name,
+            b"\x89PNG\r\n\x1a\n" + bytes(range(16)),
+            content_type="image/png",
+        )
+
+    def test_home_uses_image_links_and_digikala_style_nav(self):
+        HeroBanner.objects.create(title="اول", image=self._png("a.png"), cta_url="/products/", is_active=True, position=0)
+        HeroBanner.objects.create(title="دوم", image=self._png("b.png"), cta_url="https://example.com/sale", is_active=True, position=1)
+        response = self.client.get(reverse("storefront:home"))
+        self.assertContains(response, "data-banner-slider")
+        self.assertContains(response, 'class="hero-slide-link"')
+        self.assertContains(response, 'href="/products/"')
+        self.assertContains(response, "data-banner-next")
+        self.assertContains(response, "data-banner-prev")
+        self.assertContains(response, "data-banner-dot")
+        self.assertNotContains(response, "انتخابی برای شما")
+        self.assertNotContains(response, "hero-banner-image")
+
+    def test_banner_form_is_image_and_link_only(self):
+        owner = User.objects.create_superuser(phone_number="09120000001", password="safe-test-password")
+        self.client.force_login(owner)
+        response = self.client.get(reverse("storefront:manager_banner_create"))
+        self.assertContains(response, "پیوند بنر")
+        self.assertContains(response, "تصویر بنر")
+        self.assertNotContains(response, "متن دکمه")
+        self.assertNotContains(response, 'id="id_description"')
+        self.assertNotContains(response, 'id="id_cta_text"')
 
 
 class ProductPriceBoardTests(TestCase):

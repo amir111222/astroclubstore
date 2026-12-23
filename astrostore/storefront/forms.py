@@ -35,9 +35,22 @@ class ShippingRateForm(forms.ModelForm):
 class BannerForm(forms.ModelForm):
     class Meta:
         model = HeroBanner
-        fields = ("title", "description", "image", "image_alt", "cta_text", "cta_url", "position", "is_active", "starts_at", "ends_at")
-        labels = {"title": "عنوان", "description": "توضیح", "image": "تصویر بنر", "image_alt": "متن جایگزین", "cta_text": "متن دکمه", "cta_url": "پیوند دکمه", "position": "ترتیب", "is_active": "فعال", "starts_at": "شروع نمایش", "ends_at": "پایان نمایش"}
-        widgets = {"description": forms.Textarea(attrs={"rows": 2}), "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}), "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"})}
+        fields = ("title", "image", "image_alt", "cta_url", "position", "is_active", "starts_at", "ends_at")
+        labels = {
+            "title": "عنوان داخلی",
+            "image": "تصویر بنر",
+            "image_alt": "متن جایگزین",
+            "cta_url": "پیوند بنر",
+            "position": "ترتیب",
+            "is_active": "فعال",
+            "starts_at": "شروع نمایش",
+            "ends_at": "پایان نمایش",
+        }
+        help_texts = {
+            "title": "فقط در مدیریت دیده می‌شود.",
+            "cta_url": "با کلیک روی تصویر باز می‌شود. مسیر داخلی مثل /products/ یا پیوند HTTPS.",
+        }
+        widgets = {"starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}), "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"})}
 
 
 class HomeSectionForm(forms.ModelForm):

@@ -43,7 +43,7 @@ def home(request):
                 sections.append(section)
     return render(request, "storefront/home.html", {
         "store_settings": store_settings,
-        "banners": HeroBanner.active()[:5],
+        "banners": HeroBanner.active()[:8],
         "categories": Category.objects.filter(is_active=True, parent__isnull=True)[:8],
         "sections": sections,
         "page_title": store_settings.store_name,

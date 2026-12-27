@@ -138,7 +138,7 @@ main { padding-block: var(--space-8) var(--space-18); }
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .product-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--card-border); border-radius: var(--radius-lg); background: var(--card-bg); overflow: hidden; transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast); }
 .product-card:hover { transform: translateY(-3px); border-color: var(--sand-300); box-shadow: var(--shadow-card); }
-.product-image { position: relative; display: grid; place-items: center; aspect-ratio: 4/3; background: linear-gradient(145deg, var(--plum-50), var(--sand-100)); overflow: hidden; }
+.product-image { position: relative; display: grid; place-items: center; aspect-ratio: 1/1; background: linear-gradient(145deg, var(--plum-50), var(--sand-100)); overflow: hidden; }
 .product-image img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--transition-medium); }
 .product-card:hover .product-image img { transform: scale(1.035); }
 .product-placeholder { display: grid; place-items: center; width: 5.3rem; aspect-ratio: 1; border-radius: 50% 50% 50% 20%; background: var(--color-primary); color: white; font-size: 2rem; transform: rotate(-7deg); }

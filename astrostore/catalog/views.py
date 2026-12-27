@@ -4,18 +4,33 @@ from django.db.models.functions import Coalesce
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, render
 
+from account.phone import normalize_digits
+
 from .downloads import stream_asset
 from .models import Category, DigitalAsset, Product
 from .search import normalize_search
 
 
+def _parse_price(raw):
+    digits = normalize_digits(raw).replace(",", "").replace("،", "").strip()
+    if not digits:
+        return None
+    return max(0, int(digits))
+
+
 def product_list(request, category_slug=None):
     products = Product.objects.filter(status=Product.Status.PUBLISHED).select_related("category").prefetch_related("gallery", "variants")
     active_category = None
-    if category_slug:
-        active_category = get_object_or_404(Category, slug=category_slug, is_active=True)
+    selected_slug = request.GET.get("category") or category_slug
+    if selected_slug:
+        active_category = get_object_or_404(Category, slug=selected_slug, is_active=True)
         child_ids = list(active_category.children.filter(is_active=True).values_list("pk", flat=True))
         products = products.filter(Q(category=active_category) | Q(category_id__in=child_ids))
+    product_type = request.GET.get("type", "")
+    if product_type in {Product.ProductType.PHYSICAL, Product.ProductType.DIGITAL}:
+        products = products.filter(product_type=product_type)
+    else:
+        product_type = ""
     query = normalize_search(request.GET.get("q", ""))[:100]
     if query:
         terms = query.split()
@@ -25,10 +40,14 @@ def product_list(request, category_slug=None):
     max_price = request.GET.get("max_price")
     products = products.annotate(effective_price=Coalesce("sale_price_toman", "price_toman"))
     try:
-        if min_price:
-            products = products.filter(effective_price__gte=max(0, int(min_price)))
-        if max_price:
-            products = products.filter(effective_price__lte=max(0, int(max_price)))
+        parsed_min = _parse_price(min_price) if min_price else None
+        parsed_max = _parse_price(max_price) if max_price else None
+        if parsed_min is not None:
+            products = products.filter(effective_price__gte=parsed_min)
+        if parsed_max is not None:
+            products = products.filter(effective_price__lte=parsed_max)
+        min_price = parsed_min if parsed_min is not None else ""
+        max_price = parsed_max if parsed_max is not None else ""
     except (TypeError, ValueError):
         min_price = max_price = ""
     if request.GET.get("available") == "1":
@@ -54,6 +73,7 @@ def product_list(request, category_slug=None):
         "active_category": active_category, "query": query, "sort": sort,
         "min_price": min_price or "", "max_price": max_price or "",
         "available": request.GET.get("available") == "1", "discounted": request.GET.get("discounted") == "1",
+        "product_type": product_type,
     })
 
 

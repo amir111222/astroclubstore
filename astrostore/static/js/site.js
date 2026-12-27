@@ -378,6 +378,18 @@
     });
     input.addEventListener("blur", () => clampQty(input));
   });
+  document.querySelectorAll("[data-fa-digits]").forEach((input) => {
+    const formatFa = () => {
+      const latin = toEnDigits(input.value).replace(/\D/g, "");
+      input.value = latin ? toFaDigits(latin) : "";
+    };
+    formatFa();
+    input.addEventListener("input", formatFa);
+    input.addEventListener("change", formatFa);
+    input.form?.addEventListener("submit", () => {
+      input.value = toEnDigits(input.value).replace(/\D/g, "");
+    });
+  });
 
   document.querySelectorAll("[data-product-gallery]").forEach((gallery) => {
     const main = gallery.querySelector("[data-gallery-main]");

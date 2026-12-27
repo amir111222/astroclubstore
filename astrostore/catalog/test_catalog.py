@@ -16,6 +16,13 @@ class CatalogTests(TestCase):
             price_toman=150000, stock_quantity=4, status=Product.Status.PUBLISHED,
         )
 
+    def test_product_page_has_qty_stepper_and_gallery_hooks(self):
+        response = self.client.get(reverse("catalog:product", kwargs={"slug": self.product.slug}))
+        self.assertContains(response, "card-qty-control")
+        self.assertContains(response, "data-qty-inc")
+        self.assertContains(response, 'name="quantity"')
+        self.assertContains(response, "data-product-gallery")
+
     def test_persian_slug_product_page_and_cart_routes_work(self):
         response = self.client.get(reverse("catalog:product", kwargs={"slug": self.product.slug}))
         self.assertEqual(response.status_code, 200)

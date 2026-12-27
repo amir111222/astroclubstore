@@ -348,14 +348,57 @@
   });
 
   // ── Card +/- quantity ─────────────────────────────────────────────────────
+  const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+  const toFaDigits = (value) => String(value).replace(/\d/g, (d) => FA_DIGITS[d]);
+  const toEnDigits = (value) => String(value)
+    .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  const parseQty = (input) => parseInt(toEnDigits(input.value).replace(/\D/g, ""), 10);
+  const clampQty = (input) => {
+    const max = parseInt(input.max, 10) || 99;
+    const min = parseInt(input.min, 10) || 1;
+    const next = Math.max(min, Math.min(max, parseQty(input) || min));
+    input.value = toFaDigits(next);
+    return next;
+  };
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-qty-dec],[data-qty-inc]");
     if (!btn) return;
     const input = btn.closest(".card-qty-control")?.querySelector(".card-qty-input");
     if (!input) return;
     const step = btn.hasAttribute("data-qty-inc") ? 1 : -1;
-    const next = Math.max(1, Math.min(99, (parseInt(input.value) || 1) + step));
-    input.value = next;
+    input.value = toFaDigits((parseQty(input) || 1) + step);
+    clampQty(input);
+  });
+  document.querySelectorAll(".card-qty-input").forEach((input) => {
+    input.value = toFaDigits(parseQty(input) || 1);
+    input.addEventListener("input", () => {
+      const latin = toEnDigits(input.value).replace(/\D/g, "").slice(0, 2);
+      input.value = toFaDigits(latin);
+    });
+    input.addEventListener("blur", () => clampQty(input));
+  });
+
+  document.querySelectorAll("[data-product-gallery]").forEach((gallery) => {
+    const main = gallery.querySelector("[data-gallery-main]");
+    const thumbs = [...gallery.querySelectorAll("[data-gallery-thumb]")];
+    if (!main || !thumbs.length) return;
+    const showThumb = (thumb) => {
+      const src = thumb.dataset.src;
+      if (!src) return;
+      main.src = src;
+      main.alt = thumb.getAttribute("aria-label") || main.alt;
+      thumbs.forEach((item) => item.removeAttribute("aria-current"));
+      thumb.setAttribute("aria-current", "true");
+    };
+    const currentIndex = () => Math.max(0, thumbs.findIndex((thumb) => thumb.getAttribute("aria-current") === "true"));
+    thumbs.forEach((thumb) => thumb.addEventListener("click", () => showThumb(thumb)));
+    gallery.querySelector("[data-gallery-prev]")?.addEventListener("click", () => {
+      showThumb(thumbs[(currentIndex() - 1 + thumbs.length) % thumbs.length]);
+    });
+    gallery.querySelector("[data-gallery-next]")?.addEventListener("click", () => {
+      showThumb(thumbs[(currentIndex() + 1) % thumbs.length]);
+    });
   });
 
   // ── Add-to-cart fetch + modal ─────────────────────────────────────────────
@@ -515,9 +558,12 @@
       || "محصول";
     const origText = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "در حال افزودن…"; }
+    const body = new FormData(form);
+    const qtyInput = form.querySelector(".card-qty-input");
+    if (qtyInput) body.set("quantity", String(parseQty(qtyInput) || 1));
     fetch(form.action, {
       method: "POST",
-      body: new FormData(form),
+      body,
       headers: { "X-Requested-With": "XMLHttpRequest" },
     })
       .then((r) => r.json())

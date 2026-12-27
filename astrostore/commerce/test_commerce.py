@@ -98,6 +98,17 @@ class CommerceWorkflowTests(TestCase):
         self.assertFalse(order.stock_reserved)
         self.assertEqual(order.status, Order.Status.CANCELLED)
 
+    def test_cart_add_accepts_persian_quantity_digits(self):
+        response = self.client.post(
+            reverse("commerce:cart_add", kwargs={"slug": self.product.slug}),
+            {"quantity": "۲"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+        item = CartItem.objects.get(product=self.product, cart__session_key=self.client.session.session_key)
+        self.assertEqual(item.quantity, 2)
+
     def test_cart_rejects_quantity_over_stock_and_scopes_item_updates(self):
         with self.assertRaises(StockError):
             add_to_cart(self.cart, self.product, quantity=10)

@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from account.phone import normalize_digits
 from catalog.downloads import stream_asset
 from catalog.models import DigitalAsset, Product, ProductVariant
 
@@ -46,7 +47,7 @@ def cart_add(request, slug):
     if variant_id:
         variant = get_object_or_404(ProductVariant, pk=variant_id, product=product, is_active=True)
     try:
-        quantity = int(request.POST.get("quantity", "1"))
+        quantity = int(normalize_digits(request.POST.get("quantity", "1")))
         add_to_cart(get_cart(request), product, variant, quantity)
     except (ValueError, StockError) as exc:
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":

@@ -17,16 +17,31 @@
 <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'storefront:home' %}">خانه</a><span>/</span>{% if product.category %}<a href="{% url 'catalog:category' category_slug=product.category.slug %}">{{ product.category.name }}</a><span>/</span>{% endif %}<span>{{ product.name }}</span></nav>
 <div class="product-detail">
   <div>
-    <div class="product-gallery-main">
-      {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" fetchpriority="high">
-      {% elif product.gallery.all %}<img src="{{ product.gallery.first.image.url }}" alt="{{ product.gallery.first.alt_text|default:product.name }}" fetchpriority="high">
-      {% else %}<span class="product-placeholder" aria-hidden="true"><span>✦</span></span>{% endif %}
+    <div class="product-gallery" data-product-gallery>
+      <div class="product-gallery-main">
+        {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" data-gallery-main fetchpriority="high">
+        {% elif product.gallery.all %}<img src="{{ product.gallery.first.image.url }}" alt="{{ product.gallery.first.alt_text|default:product.name }}" data-gallery-main fetchpriority="high">
+        {% else %}<span class="product-placeholder" aria-hidden="true"><span>✦</span></span>{% endif %}
+        {% if product.gallery.all %}
+        <button type="button" class="product-gallery-nav" data-gallery-prev aria-label="تصویر قبلی" dir="ltr">&lt;</button>
+        <button type="button" class="product-gallery-nav" data-gallery-next aria-label="تصویر بعدی" dir="ltr">&gt;</button>
+        {% endif %}
+      </div>
+      {% if product.gallery.all %}
+      <div class="product-thumbnails">
+        {% if product.image %}
+        <button type="button" class="product-thumb" data-gallery-thumb data-src="{{ product.image.url }}" aria-label="{{ product.name }}" aria-current="true">
+          <img src="{{ product.image.url }}" alt="" loading="lazy">
+        </button>
+        {% endif %}
+        {% for image in product.gallery.all %}
+        <button type="button" class="product-thumb" data-gallery-thumb data-src="{{ image.image.url }}" aria-label="{{ image.alt_text|default:product.name }}"{% if not product.image and forloop.first %} aria-current="true"{% endif %}>
+          <img src="{{ image.image.url }}" alt="" loading="lazy">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
-    {% if product.gallery.all %}
-    <div class="product-thumbnails">
-      {% for image in product.gallery.all %}<img src="{{ image.image.url }}" alt="{{ image.alt_text|default:product.name }}" loading="lazy">{% endfor %}
-    </div>
-    {% endif %}
   </div>
   <section class="product-info">
     {% if product.category %}<a class="eyebrow" href="{% url 'catalog:category' category_slug=product.category.slug %}">{{ product.category.name }}</a>{% endif %}
@@ -72,7 +87,14 @@
           </select>
         </label>
       {% endif %}
-      <label class="field"><span>تعداد</span><input type="number" name="quantity" value="1" min="1" max="99" inputmode="numeric" required></label>
+      <div class="field">
+        <span>تعداد</span>
+        <div class="card-qty-control">
+          <button class="card-qty-btn" type="button" data-qty-dec aria-label="کاهش تعداد">−</button>
+          <input class="card-qty-input" type="text" name="quantity" value="۱" inputmode="numeric" maxlength="2" min="1" max="99" aria-label="تعداد" required>
+          <button class="card-qty-btn" type="button" data-qty-inc aria-label="افزایش تعداد">+</button>
+        </div>
+      </div>
       <button class="button button-primary" type="submit" {% if not product.is_available %}disabled{% endif %}>افزودن به سبد خرید</button>
     </form>
     {% endif %}

@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from account.models import User
 from catalog.forms import ProductForm
-from catalog.models import Category, Product
+from catalog.models import Category, InventoryMovement, Product, ProductVariant
 from storefront.widgets import RichTextWidget
 from commerce.models import CancellationRequest, Order
 from payments.models import PaymentTransaction, RefundRecord
@@ -338,3 +338,59 @@ class ManagerRefundWorkflowTests(TestCase):
         self.client.post(url, {"status": RefundRecord.Status.CONFIRMED, "external_reference": "RF-2"})
         pending.refresh_from_db()
         self.assertEqual(pending.status, RefundRecord.Status.REQUESTED)
+
+
+class InventoryBoardTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_superuser(phone_number="09120002222", password="safe-test-password")
+        self.client.force_login(self.owner)
+        self.mug = Product.objects.create(
+            name="ماگ رصد", slug="inv-mug", sku="INV-MUG",
+            price_toman=50000, stock_quantity=4, status=Product.Status.PUBLISHED,
+        )
+        self.ebook = Product.objects.create(
+            name="کتاب دیجیتال", slug="inv-ebook", sku="INV-EBOOK",
+            price_toman=20000, product_type=Product.ProductType.DIGITAL,
+            status=Product.Status.PUBLISHED,
+        )
+
+    def test_inventory_page_lists_physical_stock_stepper(self):
+        response = self.client.get(reverse("storefront:manager_inventory"))
+        self.assertContains(response, "ماگ رصد")
+        self.assertContains(response, "INV-MUG")
+        self.assertContains(response, "<table", html=False)
+        self.assertContains(response, "موجودی فعلی")
+        self.assertContains(response, "کد محصول")
+        self.assertContains(response, "به‌روزرسانی")
+        self.assertContains(response, "data-inventory-form")
+        self.assertContains(response, "data-inventory-inc")
+        self.assertContains(response, "data-inventory-dec")
+        self.assertNotContains(response, 'name="delta"')
+        self.assertNotContains(response, "کتاب دیجیتال")
+        self.assertNotContains(response, "ثبت تغییر")
+
+    def test_apply_button_sets_stock_from_quantity(self):
+        url = reverse("storefront:manager_inventory")
+        set_qty = self.client.post(url, {"product": str(self.mug.pk), "quantity": "۷"}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(set_qty.json()["ok"], True)
+        self.assertEqual(set_qty.json()["stock"], 7)
+        self.mug.refresh_from_db()
+        self.assertEqual(self.mug.stock_quantity, 7)
+        self.assertEqual(InventoryMovement.objects.filter(product=self.mug, reason=InventoryMovement.Reason.ADJUSTMENT).count(), 1)
+
+    def test_variant_row_adjusts_variant_stock(self):
+        shirt = Product.objects.create(
+            name="تیشرت", slug="inv-shirt", sku="INV-SHIRT",
+            price_toman=80000, stock_quantity=0, status=Product.Status.PUBLISHED,
+        )
+        large = ProductVariant.objects.create(product=shirt, title="بزرگ", sku="INV-SHIRT-L", stock_quantity=2)
+        url = reverse("storefront:manager_inventory")
+        response = self.client.get(url)
+        self.assertContains(response, "تیشرت — بزرگ")
+        posted = self.client.post(
+            url, {"product": str(shirt.pk), "variant": str(large.pk), "quantity": "3"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(posted.json()["stock"], 3)
+        large.refresh_from_db()
+        self.assertEqual(large.stock_quantity, 3)

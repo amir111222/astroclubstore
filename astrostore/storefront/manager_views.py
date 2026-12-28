@@ -22,6 +22,7 @@ from django.views.decorators.http import require_POST
 
 from catalog.forms import CategoryForm, DigitalAssetFormSet, DigitalProductForm, ProductForm, ProductImageFormSet, ProductVariantFormSet
 from catalog.validators import validate_image_upload
+from account.phone import normalize_digits
 from catalog.models import Category, InventoryMovement, Product, ProductImage, ProductVariant
 from catalog.search import normalize_search
 from commerce.forms import OrderStatusForm
@@ -318,33 +319,117 @@ def category_deactivate(request, pk):
     return redirect("storefront:manager_categories")
 
 
-class InventoryAdjustmentForm(forms.Form):
-    product = forms.ModelChoiceField(queryset=Product.objects.all(), label="محصول")
-    variant = forms.ModelChoiceField(queryset=ProductVariant.objects.none(), label="گونه (اختیاری)", required=False)
-    delta = forms.IntegerField(label="تغییر موجودی؛ افزایش مثبت، کاهش منفی")
-    note = forms.CharField(label="دلیل تغییر", max_length=300)
+def _parse_stock_int(value):
+    raw = normalize_digits(value).strip()
+    if not raw:
+        raise ValueError("empty")
+    return int(raw)
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        product_id = self.data.get("product") or self.initial.get("product")
-        if product_id:
-            self.fields["variant"].queryset = ProductVariant.objects.filter(product_id=product_id)
+
+def _inventory_rows(products):
+    rows = []
+    for product in products:
+        variants = list(product.variants.all())
+        if variants:
+            for variant in variants:
+                rows.append({
+                    "product": product,
+                    "variant": variant,
+                    "name": f"{product.name} — {variant.title}",
+                    "sku": variant.sku,
+                    "stock": variant.stock_quantity,
+                    "low": variant.stock_quantity <= variant.low_stock_threshold,
+                })
+        else:
+            rows.append({
+                "product": product,
+                "variant": None,
+                "name": product.name,
+                "sku": product.sku,
+                "stock": product.stock_quantity,
+                "low": product.stock_quantity <= product.low_stock_threshold,
+            })
+    return rows
+
+
+def _inventory_json(request):
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
 
 @manager_required("catalog.manage_inventory")
 def inventory(request):
-    form = InventoryAdjustmentForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        try:
-            adjust_inventory(product=form.cleaned_data["product"], variant=form.cleaned_data["variant"],
-                             delta=form.cleaned_data["delta"], note=form.cleaned_data["note"], actor=request.user)
-        except PricingError as exc:
-            form.add_error(None, str(exc))
-        else:
-            messages.success(request, "تغییر موجودی ثبت شد.")
-            return redirect("storefront:manager_inventory")
-    movements = InventoryMovement.objects.select_related("product", "variant", "actor")[:50]
-    return render(request, "management/inventory.html", {"form": form, "movements": movements})
+    if request.method == "POST":
+        return _inventory_adjust(request)
+    query = normalize_search(request.GET.get("q", ""))[:100]
+    products = (
+        Product.objects.exclude(product_type=Product.ProductType.DIGITAL)
+        .prefetch_related("variants")
+        .order_by("name", "pk")
+    )
+    if query:
+        products = products.filter(
+            Q(name__icontains=query) | Q(sku__icontains=query)
+            | Q(variants__title__icontains=query) | Q(variants__sku__icontains=query)
+        ).distinct()
+    rows = _inventory_rows(products)
+    movements = InventoryMovement.objects.select_related("product", "variant", "actor")[:40]
+    return render(request, "management/inventory.html", {
+        "rows": rows, "query": query, "movements": movements,
+    })
+
+
+def _inventory_adjust(request):
+    ajax = _inventory_json(request)
+    product = get_object_or_404(Product, pk=request.POST.get("product"))
+    if product.is_digital:
+        error = "موجودی محصول دیجیتال از این فهرست تنظیم نمی‌شود."
+        if ajax:
+            return JsonResponse({"ok": False, "error": error}, status=400)
+        messages.error(request, error)
+        return redirect("storefront:manager_inventory")
+    variant = None
+    variant_id = (request.POST.get("variant") or "").strip()
+    if variant_id:
+        variant = get_object_or_404(ProductVariant, pk=variant_id, product=product)
+    elif product.variants.exists():
+        error = "برای این محصول باید گونه مشخص شود."
+        if ajax:
+            return JsonResponse({"ok": False, "error": error}, status=400)
+        messages.error(request, error)
+        return redirect("storefront:manager_inventory")
+    owner = variant or product
+    try:
+        delta = _parse_stock_int(request.POST.get("quantity")) - owner.stock_quantity
+    except (TypeError, ValueError):
+        error = "مقدار موجودی نامعتبر است."
+        if ajax:
+            return JsonResponse({"ok": False, "error": error}, status=400)
+        messages.error(request, error)
+        return redirect("storefront:manager_inventory")
+    if delta == 0:
+        payload = {"ok": True, "stock": owner.stock_quantity, "low": owner.stock_quantity <= owner.low_stock_threshold}
+        if ajax:
+            return JsonResponse(payload)
+        return redirect("storefront:manager_inventory")
+    try:
+        adjust_inventory(
+            product=product, variant=variant, delta=delta,
+            note="تنظیم دستی از صفحه موجودی", actor=request.user,
+        )
+    except PricingError as exc:
+        if ajax:
+            return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+        messages.error(request, str(exc))
+        return redirect("storefront:manager_inventory")
+    owner.refresh_from_db(fields=("stock_quantity",))
+    if ajax:
+        return JsonResponse({
+            "ok": True,
+            "stock": owner.stock_quantity,
+            "low": owner.stock_quantity <= owner.low_stock_threshold,
+        })
+    messages.success(request, "موجودی به‌روز شد.")
+    return redirect("storefront:manager_inventory")
 
 
 def _filtered_orders(request):

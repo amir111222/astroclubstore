@@ -585,6 +585,76 @@
     });
   }
 
+  const inventoryBoard = document.querySelector("[data-inventory-board]");
+  if (inventoryBoard) {
+    const faStock = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+    const qtyOf = (row) => row?.querySelector(".inventory-qty-input");
+    const setQtyButtons = (row) => {
+      const input = qtyOf(row);
+      const minus = row?.querySelector("[data-inventory-dec]");
+      const value = Number(toEnDigits(input?.value || "0").replace(/\D/g, "") || 0);
+      if (minus) minus.disabled = value <= 0;
+    };
+    const applyStock = (row, stock, low) => {
+      const current = row.querySelector("[data-inventory-stock]");
+      const input = qtyOf(row);
+      if (current) current.textContent = faStock(stock);
+      if (input) input.value = faStock(stock);
+      setQtyButtons(row);
+      row.classList.toggle("is-low", Boolean(low));
+    };
+    const saveRow = (row) => {
+      const form = row?.querySelector("[data-inventory-form]");
+      if (!form) return;
+      const errorEl = row.querySelector("[data-inventory-error]");
+      const body = new FormData(form);
+      const qty = qtyOf(row);
+      if (qty) body.set("quantity", toEnDigits(qty.value).replace(/\D/g, ""));
+      if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
+      row.classList.add("is-updating");
+      fetch(form.action || window.location.href, {
+        method: "POST",
+        body,
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      })
+        .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok || !data.ok) {
+            if (errorEl) { errorEl.hidden = false; errorEl.textContent = data.error || "ذخیره نشد."; }
+            return;
+          }
+          applyStock(row, data.stock, data.low);
+          row.classList.add("is-saved");
+          window.setTimeout(() => row.classList.remove("is-saved"), 1200);
+        })
+        .catch(() => {
+          if (errorEl) { errorEl.hidden = false; errorEl.textContent = "ارتباط با سرور برقرار نشد."; }
+        })
+        .finally(() => row.classList.remove("is-updating"));
+    };
+    inventoryBoard.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-inventory-dec],[data-inventory-inc]");
+      if (!btn) return;
+      event.preventDefault();
+      const row = btn.closest("[data-inventory-row]");
+      const input = qtyOf(row);
+      if (!input) return;
+      const current = Number(toEnDigits(input.value).replace(/\D/g, "") || 0);
+      const next = Math.max(0, current + (btn.hasAttribute("data-inventory-inc") ? 1 : -1));
+      input.value = faStock(next);
+      setQtyButtons(row);
+    });
+    inventoryBoard.addEventListener("input", (event) => {
+      if (event.target.matches(".inventory-qty-input")) setQtyButtons(event.target.closest("[data-inventory-row]"));
+    });
+    inventoryBoard.addEventListener("submit", (event) => {
+      const form = event.target.closest("[data-inventory-form]");
+      if (!form) return;
+      event.preventDefault();
+      saveRow(form.closest("[data-inventory-row]"));
+    });
+  }
+
   // forms on product card (data-card-cart) and product detail (data-add-to-cart)
   document.addEventListener("submit", (e) => {
     const form = e.target.closest("[data-card-cart],[data-add-to-cart]");

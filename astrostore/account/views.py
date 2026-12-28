@@ -18,11 +18,17 @@ def _ip(request):
     return request.META.get("REMOTE_ADDR") or None
 
 
-def _safe_next(request):
+def _safe_next(request, default=None):
     target = request.POST.get("next") or request.GET.get("next") or ""
     if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return target
+    if default is not None:
+        return default
     return reverse("storefront:home")
+
+
+def _address_next(request):
+    return _safe_next(request, default=reverse("account:addresses"))
 
 
 @require_http_methods(["GET", "POST"])
@@ -127,6 +133,7 @@ def profile_view(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def address_list(request):
+    next_url = _address_next(request)
     form = AddressForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         address = form.save(commit=False)
@@ -135,21 +142,29 @@ def address_list(request):
             address.is_default = True
         address.save()
         messages.success(request, "نشانی ذخیره شد.")
-        return redirect("account:addresses")
+        return redirect(next_url)
     addresses = request.user.addresses.all()
-    return render(request, "account/addresses.html", {"form": form, "addresses": addresses})
+    checkout_url = reverse("commerce:checkout")
+    return render(request, "account/addresses.html", {
+        "form": form, "addresses": addresses, "next": next_url,
+        "from_checkout": next_url == checkout_url,
+    })
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def address_edit(request, pk):
     address = get_object_or_404(Address, pk=pk, user=request.user)
+    next_url = _address_next(request)
     form = AddressForm(request.POST or None, instance=address)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "نشانی ویرایش شد.")
-        return redirect("account:addresses")
-    return render(request, "account/address_form.html", {"form": form, "address": address})
+        return redirect(next_url)
+    return render(request, "account/address_form.html", {
+        "form": form, "address": address, "next": next_url,
+        "from_checkout": next_url == reverse("commerce:checkout"),
+    })
 
 
 @login_required
@@ -159,7 +174,7 @@ def address_default(request, pk):
     address.is_default = True
     address.save(update_fields=("is_default", "updated_at"))
     messages.success(request, "نشانی پیش‌فرض تغییر کرد.")
-    return redirect("account:addresses")
+    return redirect(_address_next(request))
 
 
 @login_required
@@ -176,7 +191,7 @@ def address_delete(request, pk):
                 replacement.is_default = True
                 replacement.save(update_fields=("is_default", "updated_at"))
     messages.success(request, "نشانی حذف شد.")
-    return redirect("account:addresses")
+    return redirect(_address_next(request))
 
 
 @login_required

@@ -162,6 +162,22 @@ class AccountViewTests(TestCase):
         self.client.force_login(other)
         self.assertEqual(self.client.get(reverse("account:address_edit", args=(address.pk,))).status_code, 404)
 
+    def test_address_save_honors_checkout_next(self):
+        user = User.objects.create_user(phone_number="09121234567")
+        self.client.force_login(user)
+        checkout = reverse("commerce:checkout")
+        response = self.client.post(reverse("account:addresses"), {
+            "next": checkout,
+            "recipient_name": "گیرنده",
+            "recipient_phone": "09121234567",
+            "province": "تهران",
+            "city": "تهران",
+            "postal_code": "1234567890",
+            "address": "خیابان نمونه",
+        })
+        self.assertRedirects(response, checkout, fetch_redirect_response=False)
+        self.assertTrue(Address.objects.filter(user=user, address="خیابان نمونه").exists())
+
     def test_deleting_default_address_promotes_another_address(self):
         user = User.objects.create_user(phone_number="09121234567")
         first = Address.objects.create(

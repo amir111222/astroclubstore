@@ -19,7 +19,7 @@
           </label>
           {% endfor %}
         </div>
-        <a class="text-link small" href="{% url 'account:addresses' %}">مدیریت نشانی‌ها</a>
+        <a class="text-link small" href="{% url 'account:addresses' %}?next={% url 'commerce:checkout' %}">افزودن یا تغییر نشانی</a>
       </fieldset>{% endif %}
       <fieldset class="fieldset"><legend>۲. کد تخفیف</legend>
         <div class="field"><label for="coupon-code">کد تخفیف (در صورت داشتن)</label><input id="coupon-code" name="coupon_code" value="{{ form.coupon_code.value|default:'' }}" maxlength="40" autocomplete="off"></div>

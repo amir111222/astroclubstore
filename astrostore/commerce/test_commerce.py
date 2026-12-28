@@ -118,6 +118,31 @@ class CommerceWorkflowTests(TestCase):
         with self.assertRaises(CartItem.DoesNotExist):
             update_cart_item(other_cart, self.item.pk, 1)
 
+    def test_checkout_without_address_returns_to_checkout_after_save(self):
+        self.address.delete()
+        self.client.force_login(self.user)
+        checkout = reverse("commerce:checkout")
+        addresses = reverse("account:addresses")
+        response = self.client.get(checkout)
+        self.assertRedirects(response, f"{addresses}?next={checkout}")
+        form_page = self.client.get(f"{addresses}?next={checkout}")
+        self.assertContains(form_page, "ذخیره و ادامهٔ پرداخت")
+        self.assertContains(form_page, 'name="next"')
+        posted = self.client.post(addresses, {
+            "next": checkout,
+            "recipient_name": "گیرنده",
+            "recipient_phone": "09121234567",
+            "province": "تهران",
+            "city": "تهران",
+            "postal_code": "1234567890",
+            "address": "خیابان جدید",
+        })
+        self.assertRedirects(posted, checkout)
+        confirm = self.client.get(checkout)
+        self.assertEqual(confirm.status_code, 200)
+        self.assertContains(confirm, "خیابان جدید")
+        self.assertContains(confirm, "تأیید مبلغ و رفتن به درگاه")
+
     def test_customer_cannot_view_another_customers_order(self):
         other = User.objects.create_user(phone_number="09121111111")
         order = Order.objects.create(

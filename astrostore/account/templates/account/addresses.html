@@ -1,5 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
+{% if from_checkout and not addresses %}
+<nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'storefront:home' %}">خانه</a><span>/</span><a href="{% url 'commerce:cart' %}">سبد خرید</a><span>/</span><a href="{% url 'commerce:checkout' %}">تأیید سفارش</a><span>/</span><span>نشانی ارسال</span></nav>
+<h1 class="page-title">نشانی ارسال</h1>
+<p class="muted">هنوز نشانی ثبت نشده است. فرم را پر کنید تا به تأیید مبلغ و درگاه پرداخت برگردید.</p>
+<section class="form-card">
+  <form method="post" class="form-stack">{% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">{% for field in form %}
+      <div class="field {% if field.name == 'is_default' %}check-row{% endif %}">
+        {% if field.name == 'is_default' %}{{ field }}<span>{{ field.label }}</span>{% else %}{{ field.label_tag }}{{ field }}{% endif %}
+        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}</div>
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">ذخیره و ادامهٔ پرداخت</button>
+      <a class="button button-quiet" href="{% url 'commerce:checkout' %}">بازگشت</a>
+    </div>
+  </form>
+</section>
+{% else %}
 <nav class="breadcrumb" aria-label="مسیر صفحه"><a href="{% url 'storefront:home' %}">خانه</a><span>/</span><span>نشانی‌ها</span></nav>
 <h1 class="page-title">نشانی‌های من</h1>
 <div class="account-layout">
@@ -7,6 +28,7 @@
   <div class="form-stack">
     <section class="form-card"><h2>افزودن نشانی</h2>
       <form method="post" class="form-stack">{% csrf_token %}
+        {% if next and next != request.path %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
         <div class="form-grid">{% for field in form %}
           <div class="field {% if field.name == 'is_default' %}check-row{% endif %}">
@@ -25,13 +47,14 @@
           <p class="small muted"><bdi dir="ltr">{{ address.recipient_phone }}</bdi> · کد پستی <bdi dir="ltr">{{ address.postal_code }}</bdi></p>
         </div>
         <div class="address-actions">
-          <a class="button button-outline button-sm" href="{% url 'account:address_edit' pk=address.pk %}">ویرایش</a>
-          {% if not address.is_default %}<form method="post" action="{% url 'account:address_default' pk=address.pk %}">{% csrf_token %}<button class="button button-quiet button-sm" type="submit">پیش‌فرض</button></form>{% endif %}
-          <form method="post" action="{% url 'account:address_delete' pk=address.pk %}">{% csrf_token %}<button class="button button-danger button-sm" type="submit">حذف</button></form>
+          <a class="button button-outline button-sm" href="{% url 'account:address_edit' pk=address.pk %}{% if next and next != request.path %}?next={{ next|urlencode }}{% endif %}">ویرایش</a>
+          {% if not address.is_default %}<form method="post" action="{% url 'account:address_default' pk=address.pk %}">{% csrf_token %}{% if next and next != request.path %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="button button-quiet button-sm" type="submit">پیش‌فرض</button></form>{% endif %}
+          <form method="post" action="{% url 'account:address_delete' pk=address.pk %}">{% csrf_token %}{% if next and next != request.path %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="button button-danger button-sm" type="submit">حذف</button></form>
         </div>
       </article>
       {% empty %}<div class="empty-state"><h2>هنوز نشانی ثبت نشده است</h2><p class="muted">یک نشانی برای ارسال سفارش اضافه کنید.</p></div>{% endfor %}
     </section>
   </div>
 </div>
+{% endif %}
 {% endblock %}

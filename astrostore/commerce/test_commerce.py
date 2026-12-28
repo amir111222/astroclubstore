@@ -106,7 +106,8 @@ class CommerceWorkflowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["ok"])
-        item = CartItem.objects.get(product=self.product, cart__session_key=self.client.session.session_key)
+        token = self.client.session["guest_cart_token"]
+        item = CartItem.objects.get(product=self.product, cart__guest_token=token)
         self.assertEqual(item.quantity, 2)
 
     def test_cart_rejects_quantity_over_stock_and_scopes_item_updates(self):

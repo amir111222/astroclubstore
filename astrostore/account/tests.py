@@ -50,6 +50,7 @@ class OTPServiceTests(TestCase):
         challenge.save(update_fields=("expires_at",))
         self.assertFalse(verify_otp(challenge.phone_number, send_code.call_args.args[1]))
 
+    @override_settings(OTP_MAX_ATTEMPTS=5)
     @patch("account.services.send_verification_code")
     def test_attempt_limit_prevents_later_correct_code(self, send_code):
         challenge = request_otp("09121234567")

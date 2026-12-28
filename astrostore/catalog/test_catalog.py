@@ -68,6 +68,11 @@ class CatalogTests(TestCase):
         self.assertContains(response, cheap.name)
         self.assertNotContains(response, self.product.name)
 
+    def test_listing_filter_drawer_has_toggle(self):
+        response = self.client.get(reverse("catalog:products"))
+        self.assertContains(response, "data-filter-toggle")
+        self.assertContains(response, 'id="listing-filters"')
+
     def test_search_listing_renders_empty_state(self):
         self.product.status = Product.Status.DRAFT
         self.product.save(update_fields=("status",))

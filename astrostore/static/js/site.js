@@ -54,6 +54,33 @@
     });
   }
 
+  const filterToggle = document.querySelector("[data-filter-toggle]");
+  const filterPanel = document.getElementById("listing-filters");
+  const filterScrim = document.querySelector("[data-filter-scrim]");
+  const filterClose = document.querySelector("[data-filter-close]");
+  if (filterToggle && filterPanel) {
+    const setFilterOpen = (open) => {
+      filterToggle.setAttribute("aria-expanded", String(open));
+      filterPanel.classList.toggle("is-open", open);
+      if (filterScrim) {
+        filterScrim.hidden = !open;
+        filterScrim.classList.toggle("is-open", open);
+      }
+      document.body.classList.toggle("filter-drawer-open", open);
+    };
+    filterToggle.addEventListener("click", () => {
+      setFilterOpen(filterToggle.getAttribute("aria-expanded") !== "true");
+    });
+    filterClose?.addEventListener("click", () => setFilterOpen(false));
+    filterScrim?.addEventListener("click", () => setFilterOpen(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && filterPanel.classList.contains("is-open")) {
+        setFilterOpen(false);
+        filterToggle.focus();
+      }
+    });
+  }
+
   const slider = document.querySelector("[data-banner-slider]");
   if (slider) {
     const track = slider.querySelector("[data-banner-track]");
